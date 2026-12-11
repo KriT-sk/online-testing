@@ -78,12 +78,12 @@
             <div class="flex items-center gap-2 shrink-0">
                 <!-- ตัวนับจำนวนครั้งการสลับหน้าจอ (แสดงเมื่อเริ่มสอบ) -->
                 <div id="antiCheatBadge" class="hidden items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-100 border border-slate-200 text-slate-700 font-heading font-semibold text-xs sm:text-sm"
-                    title="จำนวนครั้งที่สลับหน้าจอหรือออกจากแอป">
+                    title="จำนวนครั้งที่สลับหน้าจอหรือออกจากแอป (ไม่เกิน 3 ครั้ง • ผ่อนผัน 5 วินาที)">
                     <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
                     </svg>
-                    <span id="antiCheatBadgeText">สลับหน้าจอ: 0/2</span>
+                    <span id="antiCheatBadgeText">สลับหน้าจอ: 0/3</span>
                 </div>
 
                 <!-- ตัวจับเวลา (แสดงเมื่อเริ่มสอบ) -->
@@ -138,7 +138,7 @@
                             <li><strong>ตอนที่ 2:</strong> แบบอัตนัย/เติมคำตอบ จำนวน <strong>3 ข้อใหญ่</strong> รวม 6 คะแนน (ข้อละ 2 คะแนน)</li>
                             <li>เมื่อกดส่งคำตอบ ระบบจะตรวจคะแนนอัตโนมัติและส่งผลคะแนนไปยัง Google Sheet ของครูผู้สอนทันที</li>
                             <li class="text-rose-700 font-medium">
-                                <strong>ระบบป้องกันการทุจริต:</strong> ห้ามสลับแท็บ เปลี่ยนหน้าต่าง หรือสลับแอปขณะทำข้อสอบ ระบบจะแจ้งเตือนทุกครั้งที่กลับมา (สลับได้ไม่เกิน <strong>2 ครั้ง</strong>) หากเกิน 2 ครั้ง ระบบจะ<strong>สิ้นสุดการสอบและส่งคะแนนพร้อมบันทึกพฤติกรรมให้ครูทันที</strong> (ระบบจะเปิดหน้าจอค้างไว้ให้อัตโนมัติขณะทำข้อสอบ และมีเวลาผ่อนผัน 3 วินาทีกรณีเผลอแตะปุ่มล็อกหน้าจอ)
+                                <strong>ระบบป้องกันการทุจริต:</strong> ห้ามสลับแท็บ เปลี่ยนหน้าต่าง หรือสลับแอปขณะทำข้อสอบ ระบบจะแจ้งเตือนทุกครั้งที่กลับมา (อนุญาตไม่เกิน <strong>3 ครั้ง</strong> โดยมีเวลาผ่อนผัน <strong>5 วินาที</strong> หากกลับมาภายใน 5 วินาทีจะไม่นับ) หากสลับเกิน 3 ครั้ง ระบบจะ<strong>สิ้นสุดการสอบและส่งคะแนนพร้อมบันทึกพฤติกรรมให้ครูทันที</strong> (ระบบจะเปิดหน้าจอค้างไว้ให้อัตโนมัติขณะทำข้อสอบ)
                             </li>
                         </ul>
                     </div>
@@ -645,10 +645,11 @@
         const ANSWER_KEY_PASSWORD = "K4644";
         // เวลาสอบ 60 นาที (3600 วินาที)
         const EXAM_DURATION_SECONDS = 60 * 60;
-        // จำนวนครั้งสูงสุดที่อนุญาตให้สลับหน้าจอ/แอปได้ (หากเกิน 2 ครั้ง จะสิ้นสุดการสอบทันที)
-        const MAX_ALLOWED_SWITCHES = 2;
-        // ช่วงเวลาผ่อนผัน (มิลลิวินาที) ก่อนนับว่าสลับหน้าจอ เพื่อลดการนับผิดพลาดจากแจ้งเตือนหรือเผลอกดปุ่มล็อกแล้วรีบเปิดกลับ
-        const LEAVE_GRACE_MS = 3000;
+        // จำนวนครั้งสูงสุดที่อนุญาตให้สลับหน้าจอ/แอปได้ (หากเกิน 3 ครั้ง จะสิ้นสุดการสอบทันที)
+        const MAX_ALLOWED_SWITCHES = 3;
+        // ช่วงเวลาผ่อนผัน (Grace Period) 5 วินาที หากกลับมาภายใน 5 วินาทีจะไม่นับเป็นการสลับหน้าจอ
+        const GRACE_PERIOD_SECONDS = 5;
+        const GRACE_PERIOD_MS = GRACE_PERIOD_SECONDS * 1000;
 
         const examState = {
             student: { name: "", className: "", number: "" },
@@ -660,12 +661,15 @@
             switchCount: 0,
             switchLogs: [],
             isAwayFromExam: false,
+            awayViolationRecorded: false,
+            pendingLeaveReason: "",
+            pendingLeaveTimeStr: "",
             pendingWarningReturn: false,
             pendingTerminatedModal: false,
             lastSwitchTimestamp: 0,
-            leaveGraceTimer: null,
+            gracePeriodTimer: null,
+            blurCheckTimer: null,
             awayStartTime: null,
-            pendingLeaveReason: "",
             activeLogIndex: -1,
             wakeLock: null,
             submitReason: "normal",
@@ -1809,12 +1813,14 @@ function testWrite() {
             examState.switchCount = 0;
             examState.switchLogs = [];
             examState.isAwayFromExam = false;
+            examState.awayViolationRecorded = false;
+            examState.pendingLeaveReason = "";
+            examState.pendingLeaveTimeStr = "";
             examState.pendingWarningReturn = false;
             examState.pendingTerminatedModal = false;
             examState.lastSwitchTimestamp = 0;
-            clearLeaveGraceTimer();
+            clearAwayTimers();
             examState.awayStartTime = null;
-            examState.pendingLeaveReason = "";
             examState.activeLogIndex = -1;
             examState.submitReason = "normal";
 
@@ -1923,10 +1929,14 @@ function testWrite() {
             }
         }
 
-        function clearLeaveGraceTimer() {
-            if (examState.leaveGraceTimer) {
-                clearTimeout(examState.leaveGraceTimer);
-                examState.leaveGraceTimer = null;
+        function clearAwayTimers() {
+            if (examState.gracePeriodTimer) {
+                clearTimeout(examState.gracePeriodTimer);
+                examState.gracePeriodTimer = null;
+            }
+            if (examState.blurCheckTimer) {
+                clearTimeout(examState.blurCheckTimer);
+                examState.blurCheckTimer = null;
             }
         }
 
@@ -1940,7 +1950,7 @@ function testWrite() {
             // ตรวจจับการสลับแท็บ, พับหน้าจอ, สลับแอปบนมือถือ หรือล็อกหน้าจอ
             document.addEventListener("visibilitychange", () => {
                 if (document.hidden) {
-                    scheduleLeaveCheck("สลับแท็บ ล็อกหน้าจอ หรือออกจากแอป");
+                    handleLeaveExam("สลับแท็บ ล็อกหน้าจอ หรือออกจากแอป");
                 } else {
                     handleReturnToExam();
                 }
@@ -1948,62 +1958,66 @@ function testWrite() {
 
             // ตรวจจับการเปลี่ยนหน้าต่างบนคอมพิวเตอร์หรือโหมดแบ่งหน้าจอ
             window.addEventListener("blur", () => {
-                if (!examState.isExamActive || examState.submitted) return;
+                if (!examState.isExamActive || examState.submitted || examState.isAwayFromExam) return;
                 // บนมือถือการกดเปิดเมนูเลือกคำตอบ (<select>) อาจทำให้เกิด blur ชั่วคราวโดยหน้าจอยังไม่ถูกซ่อน
                 if (!document.hidden && isFormControlFocused()) return;
-                scheduleLeaveCheck("เปลี่ยนหน้าต่างหรือสลับแอป");
+
+                // หน่วงตรวจสอบสั้นๆ 250 มิลลิวินาที เพื่อป้องกันการกระพริบโฟกัสของเบราว์เซอร์
+                clearTimeout(examState.blurCheckTimer);
+                examState.blurCheckTimer = setTimeout(() => {
+                    examState.blurCheckTimer = null;
+                    if (!examState.isExamActive || examState.submitted || examState.isAwayFromExam) return;
+                    if (!document.hasFocus() && !isFormControlFocused()) {
+                        handleLeaveExam("เปลี่ยนหน้าต่างหรือสลับแอป");
+                    }
+                }, 250);
             });
 
             // ตรวจจับเมื่อนักเรียนกลับเข้ามาที่หน้าสอบ
             window.addEventListener("focus", () => {
-                handleReturnToExam();
-            });
-
-            // ขอสิทธิ์เปิดหน้าจอค้างไว้อีกครั้งเมื่อมีการแตะหน้าจอ หากระบบปฏิบัติการปล่อยสิทธิ์ไปก่อนหน้า
-            document.addEventListener("pointerdown", () => {
-                if (examState.isExamActive && !examState.submitted && !examState.wakeLock) {
-                    requestWakeLock();
-                }
-            }, { passive: true });
-        }
-
-        // เริ่มนับช่วงเวลาผ่อนผัน 3 วินาที ก่อนบันทึกเป็นการสลับหน้าจอ
-        function scheduleLeaveCheck(reason) {
-            if (!examState.isExamActive || examState.submitted) return;
-            if (examState.isAwayFromExam || examState.leaveGraceTimer) return;
-
-            examState.awayStartTime = Date.now();
-            examState.pendingLeaveReason = reason;
-
-            examState.leaveGraceTimer = setTimeout(() => {
-                examState.leaveGraceTimer = null;
-                if (!examState.isExamActive || examState.submitted) return;
-
-                const stillHidden = document.hidden;
-                const stillBlurred = !document.hasFocus() && !isFormControlFocused();
-
-                if (stillHidden || stillBlurred) {
-                    recordLeaveAttempt(examState.pendingLeaveReason || reason);
-                } else {
-                    examState.awayStartTime = null;
-                    examState.pendingLeaveReason = "";
-                }
-            }, LEAVE_GRACE_MS);
-        }
-
-        function recordLeaveAttempt(reason, knownDurationSec = null) {
+                if (examState.blurCheckTimer) {
+                    clearTimeout(examState.blurCheckTimer);
+                    examState.blurCheckTimer = null;
+        // เริ่มจับเวลาช่วงผ่อนผัน 5 วินาทีเมื่อออกจากหน้าสอบ (หากกลับมาภายใน 5 วินาทีจะไม่นับ)
+        function handleLeaveExam(reason) {
             if (!examState.isExamActive || examState.submitted) return;
             if (examState.isAwayFromExam) return;
 
             const now = Date.now();
-            if (now - examState.lastSwitchTimestamp < 1200) return;
+            if (now - examState.lastSwitchTimestamp < 600) return;
 
+            clearAwayTimers();
             examState.isAwayFromExam = true;
-            examState.lastSwitchTimestamp = now;
+            examState.awayViolationRecorded = false;
+            examState.awayStartTime = now;
+            examState.pendingLeaveReason = reason;
+            examState.pendingLeaveTimeStr = new Date(now).toLocaleTimeString("th-TH", {
+                hour: "2-digit",
+                minute: "2-digit",
+                second: "2-digit"
+            });
+
+            // นับเป็นการสลับหน้าจอเมื่อพ้นช่วงผ่อนผัน 5 วินาทีแล้วเท่านั้น
+            examState.gracePeriodTimer = setTimeout(() => {
+                examState.gracePeriodTimer = null;
+                if (!examState.isExamActive || examState.submitted || !examState.isAwayFromExam) return;
+                const elapsedSec = Math.max(
+                    GRACE_PERIOD_SECONDS,
+                    Number(((Date.now() - examState.awayStartTime) / 1000).toFixed(1))
+                );
+                recordSwitchViolation(examState.pendingLeaveReason, elapsedSec, examState.pendingLeaveTimeStr);
+            }, GRACE_PERIOD_MS);
+        }
+
+        // บันทึกการสลับหน้าจอเมื่อออกจากหน้าสอบเกินช่วงผ่อนผัน 5 วินาที
+        function recordSwitchViolation(reason, durationSec, timeStr) {
+            if (examState.awayViolationRecorded || !examState.isExamActive || examState.submitted) return;
+
+            examState.awayViolationRecorded = true;
+            examState.lastSwitchTimestamp = Date.now();
             examState.switchCount += 1;
 
-            const eventTime = examState.awayStartTime ? new Date(examState.awayStartTime) : new Date();
-            const timeStr = eventTime.toLocaleTimeString("th-TH", {
+            const displayTime = timeStr || new Date().toLocaleTimeString("th-TH", {
                 hour: "2-digit",
                 minute: "2-digit",
                 second: "2-digit"
@@ -2011,31 +2025,31 @@ function testWrite() {
 
             examState.switchLogs.push({
                 count: examState.switchCount,
-                time: timeStr,
-                reason: reason,
-                durationSec: knownDurationSec
+                time: displayTime,
+                reason: reason || "สลับแท็บหรือออกจากหน้าสอบ",
+                durationSec: durationSec !== null && durationSec !== undefined ? durationSec : GRACE_PERIOD_SECONDS
             });
             examState.activeLogIndex = examState.switchLogs.length - 1;
 
             updateAntiCheatBadge();
 
-            // หากสลับหน้าจอเกิน 2 ครั้ง (ครั้งที่ 3) ให้สิ้นสุดการสอบและส่งคะแนนพร้อมพฤติกรรมทันที
+            // หากสลับหน้าจอเกิน 3 ครั้ง (ครั้งที่ 4) -> สิ้นสุดการสอบและส่งคะแนนพร้อมพฤติกรรมทันที
             if (examState.switchCount > MAX_ALLOWED_SWITCHES) {
                 examState.pendingWarningReturn = false;
                 examState.pendingTerminatedModal = true;
                 closeSubmitConfirmModal();
                 gradeAndSubmitExam("switch_limit");
 
-                // หากหน้าต่างยังมองเห็นอยู่ (เช่น เปิด 2 จอ หรือเพิ่งกลับเข้าหน้าสอบ) ให้แสดงหน้าต่างแจ้งสิ้นสุดการสอบทันที
                 if (!document.hidden) {
                     examState.isAwayFromExam = false;
                     examState.pendingTerminatedModal = false;
                     showAntiCheatModal(true);
                 }
-            } else {
-                // ยังไม่เกิน 2 ครั้ง: รอแจ้งเตือนทันทีที่เปิดกลับมาหน้าสอบ
-                examState.pendingWarningReturn = true;
+                return;
             }
+
+            // ยังไม่เกิน 3 ครั้ง -> รอแสดงหน้าต่างแจ้งเตือนเมื่อนักเรียนกลับเข้าหน้าสอบ
+            examState.pendingWarningReturn = true;
         }
 
         function handleReturnToExam() {
@@ -2044,33 +2058,45 @@ function testWrite() {
                 requestWakeLock();
             }
 
-            // กรณีเบราว์เซอร์มือถือหยุดการทำงานของ setTimeout ระหว่างที่หน้าจอล็อกหรือสลับแอป
-            // ให้ตรวจสอบเวลาจริงที่หายไปเทียบกับช่วงเวลาผ่อนผัน (3 วินาที)
-            if (examState.leaveGraceTimer) {
-                const elapsedMs = examState.awayStartTime ? (Date.now() - examState.awayStartTime) : 0;
-                const pendingReason = examState.pendingLeaveReason || "สลับหน้าจอหรือออกจากแอป";
-                clearLeaveGraceTimer();
+            clearAwayTimers();
 
-                if (elapsedMs >= LEAVE_GRACE_MS && examState.isExamActive && !examState.submitted) {
-                    recordLeaveAttempt(pendingReason, Math.round(elapsedMs / 1000));
-                } else {
-                    // กลับมาภายใน 3 วินาที (เช่น แจ้งเตือนเด้ง หรือเผลอกดปุ่มล็อกแล้วรีบเปิดทันที) -> ไม่นับความผิด
-                    examState.awayStartTime = null;
-                    examState.pendingLeaveReason = "";
-                    examState.isAwayFromExam = false;
-                    return;
-                }
-            } else if (examState.isAwayFromExam && examState.activeLogIndex >= 0 && examState.awayStartTime) {
-                // บันทึกระยะเวลาที่ออกจากหน้าจอลงในประวัติครั้งล่าสุด
-                const dur = Math.max(3, Math.round((Date.now() - examState.awayStartTime) / 1000));
-                if (examState.switchLogs[examState.activeLogIndex] && examState.switchLogs[examState.activeLogIndex].durationSec === null) {
-                    examState.switchLogs[examState.activeLogIndex].durationSec = dur;
+            const elapsedMs = examState.awayStartTime ? (Date.now() - examState.awayStartTime) : 0;
+            const elapsedSec = elapsedMs > 0 ? Math.max(0.1, Number((elapsedMs / 1000).toFixed(1))) : null;
+
+            if (examState.isAwayFromExam) {
+                if (!examState.awayViolationRecorded && examState.isExamActive && !examState.submitted) {
+                    // ตรวจสอบเวลาจริงที่หายไป (รองรับกรณีมือถือหยุด setTimeout ระหว่างล็อกหน้าจอ/สลับแอป)
+                    if (elapsedMs >= GRACE_PERIOD_MS) {
+                        recordSwitchViolation(
+                            examState.pendingLeaveReason,
+                            elapsedSec,
+                            examState.pendingLeaveTimeStr
+                        );
+                    } else {
+                        // กลับเข้ามาภายในเวลาผ่อนผัน 5 วินาที -> ไม่นับเป็นการสลับหน้าจอ
+                        examState.isAwayFromExam = false;
+                        examState.awayStartTime = null;
+                        examState.activeLogIndex = -1;
+                        examState.pendingLeaveReason = "";
+                        examState.pendingLeaveTimeStr = "";
+                        if (elapsedMs >= 800) {
+                            showToast(`กลับเข้าหน้าสอบภายในช่วงผ่อนผัน ${GRACE_PERIOD_SECONDS} วินาที (ไม่นับเป็นการสลับหน้าจอ)`, "info");
+                        }
+                        return;
+                    }
+                } else if (examState.awayViolationRecorded && examState.activeLogIndex >= 0 && examState.switchLogs[examState.activeLogIndex]) {
+                    // อัปเดตระยะเวลารวมที่ออกจากหน้าจอในประวัติครั้งล่าสุด
+                    if (elapsedSec !== null) {
+                        examState.switchLogs[examState.activeLogIndex].durationSec = elapsedSec;
+                    }
                 }
             }
 
             examState.awayStartTime = null;
-            examState.pendingLeaveReason = "";
             examState.activeLogIndex = -1;
+            examState.awayViolationRecorded = false;
+            examState.pendingLeaveReason = "";
+            examState.pendingLeaveTimeStr = "";
 
             if (examState.pendingTerminatedModal) {
                 examState.isAwayFromExam = false;
@@ -2104,13 +2130,27 @@ function testWrite() {
 
             if (count === 0) {
                 badge.classList.add("bg-slate-100", "border-slate-200", "text-slate-700");
-            } else if (count === 1) {
+            } else if (count < MAX_ALLOWED_SWITCHES) {
                 badge.classList.add("bg-amber-50", "border-amber-300", "text-amber-800");
             } else {
                 badge.classList.add("bg-rose-100", "border-rose-300", "text-rose-700");
             }
         }
 
+        function showAntiCheatModal(isTerminated, terminationReason = "switch_limit") {
+            const modal = document.getElementById("antiCheatModal");
+            const header = document.getElementById("antiCheatModalHeader");
+            const title = document.getElementById("antiCheatModalTitle");
+            const subtitle = document.getElementById("antiCheatModalSubtitle");
+            const banner = document.getElementById("antiCheatCountBanner");
+            const msg = document.getElementById("antiCheatModalMessage");
+            const logBox = document.getElementById("antiCheatLogBox");
+            const btn = document.getElementById("antiCheatAckBtn");
+
+            const logsHTML = examState.switchLogs.map(log => {
+                const durText = log.durationSec !== null ? ` (นาน ${log.durationSec} วินาที${log.exceededDuration ? " • เกิน 5 วิ" : ""})` : "";
+                return `<div class="flex items-center justify-between gap-2">
+                    <span class="font-semibold ${log.exceededDuration ? "text-rose-700" : "text-slate-700"}">ครั้งที่ ${log.count}: ${escapeHTML(log.reason)}${durText}</span>
         function showAntiCheatModal(isTerminated) {
             const modal = document.getElementById("antiCheatModal");
             const header = document.getElementById("antiCheatModalHeader");
@@ -2122,19 +2162,19 @@ function testWrite() {
             const btn = document.getElementById("antiCheatAckBtn");
 
             const logsHTML = examState.switchLogs.map(log => {
-                const durText = log.durationSec ? ` (นาน ${log.durationSec} วินาที)` : "";
+                const durText = log.durationSec !== null ? ` (นาน ${log.durationSec} วินาที)` : "";
                 return `<div class="flex items-center justify-between gap-2">
                     <span class="font-semibold text-slate-700">ครั้งที่ ${log.count}: ${escapeHTML(log.reason)}${durText}</span>
                     <span class="font-mono text-slate-500 shrink-0">${escapeHTML(log.time)} น.</span>
                 </div>`;
             }).join("");
-            logBox.innerHTML = `<p class="font-semibold text-slate-700 mb-1">บันทึกประวัติการออกจากหน้าสอบ:</p>${logsHTML}`;
+            logBox.innerHTML = `<p class="font-semibold text-slate-700 mb-1">บันทึกประวัติการออกจากหน้าสอบ (เกินเวลาผ่อนผัน ${GRACE_PERIOD_SECONDS} วินาที):</p>${logsHTML}`;
 
             if (isTerminated) {
                 header.className = "bg-gradient-to-r from-rose-600 to-red-700 text-white px-6 py-4 flex items-center gap-3";
                 title.textContent = "สิ้นสุดการสอบอัตโนมัติ!";
                 subtitle.className = "text-rose-100 text-xs";
-                subtitle.textContent = "คุณสลับหน้าจอหรือออกจากแอปเกินกำหนด";
+                subtitle.textContent = `คุณสลับหน้าจอหรือออกจากแอปเกินกำหนด ${MAX_ALLOWED_SWITCHES} ครั้ง`;
                 banner.className = "rounded-2xl p-3.5 text-center border bg-rose-50 border-rose-200 text-rose-800 font-heading font-bold text-sm";
                 banner.textContent = `ตรวจพบการสลับหน้าจอครั้งที่ ${examState.switchCount} (เกินกำหนด ${MAX_ALLOWED_SWITCHES} ครั้ง)`;
                 msg.innerHTML = `ระบบได้<strong>ยุติการทำแบบทดสอบของคุณทันที</strong> และดำเนินการตรวจคำตอบพร้อม<strong>ส่งคะแนนสอบและบันทึกพฤติกรรมให้ครูผู้สอนเรียบร้อยแล้ว</strong>`;
@@ -2143,22 +2183,24 @@ function testWrite() {
             } else {
                 const remain = MAX_ALLOWED_SWITCHES - examState.switchCount;
                 const isLastWarning = remain <= 0;
+                const lastLog = examState.switchLogs[examState.switchLogs.length - 1];
+                const durInfo = lastLog && lastLog.durationSec !== null ? ` (ออกจากหน้าจอนาน ${lastLog.durationSec} วินาที)` : "";
 
                 header.className = isLastWarning
                     ? "bg-gradient-to-r from-orange-600 to-rose-600 text-white px-6 py-4 flex items-center gap-3"
                     : "bg-gradient-to-r from-amber-500 to-orange-500 text-white px-6 py-4 flex items-center gap-3";
                 title.textContent = isLastWarning ? "คำเตือนครั้งสุดท้าย!" : "แจ้งเตือนการสลับหน้าจอ";
                 subtitle.className = "text-amber-100 text-xs";
-                subtitle.textContent = "ระบบตรวจพบการออกจากหน้าแบบทดสอบ";
+                subtitle.textContent = `ระบบตรวจพบการออกจากหน้าสอบเกินเวลาผ่อนผัน ${GRACE_PERIOD_SECONDS} วินาที`;
                 banner.className = isLastWarning
                     ? "rounded-2xl p-3.5 text-center border bg-rose-50 border-rose-200 text-rose-800 font-heading font-bold text-sm"
                     : "rounded-2xl p-3.5 text-center border bg-amber-50 border-amber-200 text-amber-900 font-heading font-bold text-sm";
-                banner.textContent = `สลับหน้าจอแล้ว ${examState.switchCount} / ${MAX_ALLOWED_SWITCHES} ครั้ง`;
+                banner.textContent = `สลับหน้าจอแล้ว ${examState.switchCount} / ${MAX_ALLOWED_SWITCHES} ครั้ง${durInfo}`;
 
                 if (isLastWarning) {
-                    msg.innerHTML = `คุณสลับหน้าจอครบ <strong>${MAX_ALLOWED_SWITCHES} ครั้งแล้ว</strong> กรุณาอยู่ในหน้าข้อสอบจนกว่าจะส่งคำตอบ <span class="text-rose-700 font-semibold">หากสลับหน้าจอหรือออกจากแอปอีกครั้ง ระบบจะสิ้นสุดการสอบและส่งคะแนนพร้อมพฤติกรรมให้ครูผู้สอนทันที!</span>`;
+                    msg.innerHTML = `คุณสลับหน้าจอครบ <strong>${MAX_ALLOWED_SWITCHES} ครั้งแล้ว</strong> กรุณาอยู่ในหน้าข้อสอบจนกว่าจะส่งคำตอบ <span class="text-rose-700 font-semibold">หากสลับหน้าจอหรือออกจากแอปเกิน ${GRACE_PERIOD_SECONDS} วินาทีอีกครั้ง ระบบจะสิ้นสุดการสอบและส่งคะแนนพร้อมพฤติกรรมให้ครูผู้สอนทันที!</span>`;
                 } else {
-                    msg.innerHTML = `กรุณาอย่าสลับแท็บ เปลี่ยนหน้าต่าง หรือเปิดแอปอื่นขณะทำข้อสอบ (เหลือสิทธิ์เตือนอีก <strong>${remain} ครั้ง</strong>) หากสลับเกิน ${MAX_ALLOWED_SWITCHES} ครั้ง ระบบจะสิ้นสุดการสอบและส่งคะแนนพร้อมบันทึกพฤติกรรมให้ครูทันที`;
+                    msg.innerHTML = `กรุณาอย่าสลับแท็บ เปลี่ยนหน้าต่าง หรือเปิดแอปอื่นขณะทำข้อสอบ (เหลือสิทธิ์เตือนอีก <strong>${remain} ครั้ง</strong> • ผ่อนผันไม่เกิน ${GRACE_PERIOD_SECONDS} วินาที) หากสลับเกิน ${MAX_ALLOWED_SWITCHES} ครั้ง ระบบจะสิ้นสุดการสอบและส่งคะแนนพร้อมบันทึกพฤติกรรมให้ครูทันที`;
                 }
 
                 btn.className = "w-full py-3 px-5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-heading font-bold text-sm shadow-sm transition";
@@ -2175,7 +2217,7 @@ function testWrite() {
         function buildBehaviorSummary(reason) {
             const count = examState.switchCount;
             const logTimes = examState.switchLogs.map(l => {
-                const dur = l.durationSec ? ` นาน ${l.durationSec}วิ` : "";
+                const dur = l.durationSec !== null ? ` นาน ${l.durationSec}วิ` : "";
                 return `${l.time} (${l.reason}${dur})`;
             }).join(", ");
 
@@ -2189,7 +2231,7 @@ function testWrite() {
             if (count > 0) {
                 const suffix = reason === "timeout" ? " • หมดเวลาสอบ" : "";
                 return {
-                    statusText: `มีการสลับหน้าจอ ${count} ครั้ง${suffix}`,
+                    statusText: `มีการสลับหน้าจอ ${count} ครั้ง (เกินช่วงผ่อนผัน ${GRACE_PERIOD_SECONDS} วินาที)${suffix}`,
                     shortTag: `สลับหน้าจอ ${count} ครั้ง [${logTimes}]${suffix}`,
                     level: "warning"
                 };
@@ -2210,7 +2252,7 @@ function testWrite() {
             examState.isExamActive = false;
             examState.submitReason = reason;
             clearInterval(examState.timerInterval);
-            clearLeaveGraceTimer();
+            clearAwayTimers();
             releaseWakeLock();
             closeSubmitConfirmModal();
 
@@ -2349,12 +2391,12 @@ function testWrite() {
                 behBox.className = "rounded-2xl p-4 border flex items-start gap-3 bg-rose-50 border-rose-200 text-rose-900";
                 behIcon.innerHTML = `<svg class="w-5 h-5 text-rose-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>`;
                 behTitle.textContent = `พฤติกรรมการสอบ: ${behavior.statusText}`;
-                behDetail.textContent = `เวลาที่ตรวจพบ: ${examState.switchLogs.map(l => `ครั้งที่ ${l.count} เวลา ${l.time} น.`).join(" • ")}`;
+                behDetail.textContent = `เวลาที่ตรวจพบ: ${examState.switchLogs.map(l => `ครั้งที่ ${l.count} เวลา ${l.time} น.${l.durationSec !== null ? ` (นาน ${l.durationSec} วินาที)` : ""}`).join(" • ")}`;
             } else if (behavior.level === "warning") {
                 behBox.className = "rounded-2xl p-4 border flex items-start gap-3 bg-amber-50 border-amber-200 text-amber-900";
                 behIcon.innerHTML = `<svg class="w-5 h-5 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>`;
                 behTitle.textContent = `พฤติกรรมการสอบ: ${behavior.statusText}`;
-                behDetail.textContent = `เวลาที่ตรวจพบ: ${examState.switchLogs.map(l => `ครั้งที่ ${l.count} เวลา ${l.time} น.`).join(" • ")}`;
+                behDetail.textContent = `เวลาที่ตรวจพบ: ${examState.switchLogs.map(l => `ครั้งที่ ${l.count} เวลา ${l.time} น.${l.durationSec !== null ? ` (นาน ${l.durationSec} วินาที)` : ""}`).join(" • ")}`;
             } else {
                 behBox.className = "rounded-2xl p-4 border flex items-start gap-3 bg-emerald-50 border-emerald-200 text-emerald-900";
                 behIcon.innerHTML = `<svg class="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>`;
@@ -2757,12 +2799,14 @@ function testWrite() {
             examState.switchCount = 0;
             examState.switchLogs = [];
             examState.isAwayFromExam = false;
+            examState.awayViolationRecorded = false;
+            examState.pendingLeaveReason = "";
+            examState.pendingLeaveTimeStr = "";
             examState.pendingWarningReturn = false;
             examState.pendingTerminatedModal = false;
             examState.lastSwitchTimestamp = 0;
-            clearLeaveGraceTimer();
+            clearAwayTimers();
             examState.awayStartTime = null;
-            examState.pendingLeaveReason = "";
             examState.activeLogIndex = -1;
             releaseWakeLock();
             examState.submitReason = "normal";
