@@ -804,6 +804,7 @@
             splitScreenDebounceTimer: null,
             splitScreenCheckInterval: null,
             orientationCooldownUntil: 0,
+            lastOrientationAngle: 0,
             baselineViewport: null,
             submitReason: "normal",
             part1ChoiceOrders: {},
@@ -2133,10 +2134,15 @@ function testWrite() {
             examState.activeLogIndex = -1;
             stopSplitScreenMonitor();
             examState.orientationCooldownUntil = 0;
+            examState.lastOrientationAngle = getScreenOrientationAngle();
             examState.baselineViewport = {
                 w: window.innerWidth,
                 h: window.innerHeight,
-                area: window.innerWidth * window.innerHeight
+                area: window.innerWidth * window.innerHeight,
+                outerW: window.outerWidth || window.innerWidth,
+                outerH: window.outerHeight || window.innerHeight,
+                dpr: window.devicePixelRatio || 1,
+                isLandscape: window.innerWidth >= window.innerHeight
             };
             examState.submitReason = "normal";
 
@@ -2341,23 +2347,48 @@ function testWrite() {
                 clearTimeout(examState.splitScreenDebounceTimer);
                 examState.splitScreenDebounceTimer = setTimeout(() => {
                     evaluateSplitScreenState();
-                }, 220);
+                }, 350);
             };
 
             window.addEventListener("resize", scheduleSplitScreenCheck);
             if (window.visualViewport) {
-                window.visualViewport.addEventListener("resize", scheduleSplitScreenCheck);
+                window.visualViewport.addEventListener("resize", () => {
+                    // ข้ามการตรวจสอบหากขนาด visualViewport เปลี่ยนจากการใช้นิ้วซูม (Pinch-to-Zoom)
+                    if (isPinchZoomed()) return;
+                    scheduleSplitScreenCheck();
+                });
             }
 
-            // เมื่อหมุนหน้าจอมือถือ ให้หน่วงเวลาตรวจสอบชั่วคราวเพื่อไม่ให้นับผิดพลาด
-            window.addEventListener("orientationchange", () => {
+            // เมื่อหมุนหน้าจอมือถือ/แท็บเล็ต ให้หน่วงเวลาตรวจสอบและยกเลิกม่านเตือนชั่วคราวเพื่อไม่ให้นับผิดพลาด
+            const handleOrientationChange = () => {
                 if (!examState.isExamActive || examState.submitted) return;
-                examState.orientationCooldownUntil = Date.now() + 750;
+                examState.orientationCooldownUntil = Date.now() + 1000;
+                examState.lastOrientationAngle = getScreenOrientationAngle();
+
+                // หาก resize ทำงานก่อนอีเวนต์หมุนจอจนม่านเตือนโผล่ขึ้นมา (ยังไม่ครบเวลาผ่อนผัน) ให้ปิดม่านทันที
+                if (examState.isSplitScreenActive && !examState.splitScreenViolationRecorded) {
+                    clearTimeout(examState.splitScreenGraceTimer);
+                    clearInterval(examState.splitScreenCountdownInterval);
+                    examState.splitScreenGraceTimer = null;
+                    examState.splitScreenCountdownInterval = null;
+                    examState.isSplitScreenActive = false;
+                    examState.splitScreenStartTime = null;
+                    examState.splitScreenStartTimeStr = "";
+                    examState.splitScreenReason = "";
+                    const overlay = document.getElementById("splitScreenOverlay");
+                    if (overlay) overlay.classList.add("hidden");
+                }
+
                 clearTimeout(examState.splitScreenDebounceTimer);
                 examState.splitScreenDebounceTimer = setTimeout(() => {
                     evaluateSplitScreenState();
-                }, 800);
-            });
+                }, 1050);
+            };
+
+            window.addEventListener("orientationchange", handleOrientationChange);
+            if (window.screen && window.screen.orientation && window.screen.orientation.addEventListener) {
+                window.screen.orientation.addEventListener("change", handleOrientationChange);
+            }
 
             // เมื่อปิดคีย์บอร์ดหลังกรอกคำตอบตอนที่ 2 ให้ตรวจสอบขนาดหน้าจอซ้ำอีกครั้ง
             document.addEventListener("focusout", () => {
@@ -2466,8 +2497,41 @@ function testWrite() {
         }
 
         function isMobileOrTabletDevice() {
+            const coarsePointer = Boolean(window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
             return /Android|iPhone|iPad|iPod|Mobile|Tablet/i.test(navigator.userAgent) ||
-                (navigator.maxTouchPoints > 1 && Math.min(window.screen.width, window.screen.height) <= 1024);
+                (navigator.maxTouchPoints > 1 && (coarsePointer || Math.min(window.screen.width, window.screen.height) <= 1366));
+        }
+
+        // อ่านมุมการหมุนของหน้าจออุปกรณ์ (รองรับทั้งเบราว์เซอร์รุ่นใหม่และรุ่นเดิม)
+        function getScreenOrientationAngle() {
+            if (window.screen && window.screen.orientation && typeof window.screen.orientation.angle === "number") {
+                return window.screen.orientation.angle;
+            }
+            if (typeof window.orientation === "number") {
+                return window.orientation;
+            }
+            return window.innerWidth >= window.innerHeight ? 90 : 0;
+        }
+
+        // บันทึกขนาดอ้างอิงของหน้าจอปัจจุบัน (ใช้ปรับฐานหลังหมุนหน้าจอสำเร็จ)
+        function updateBaselineViewport(iw, ih, ow, oh, dpr) {
+            examState.baselineViewport = {
+                w: iw,
+                h: ih,
+                area: iw * ih,
+                outerW: ow || iw,
+                outerH: oh || ih,
+                dpr: dpr || 1,
+                isLandscape: iw >= ih
+            };
+        }
+
+        // ตรวจสอบว่าผู้ใช้กำลังใช้นิ้วซูมเข้า-ออก (Pinch-to-Zoom) อยู่หรือไม่
+        function isPinchZoomed() {
+            if (!window.visualViewport || typeof window.visualViewport.scale !== "number") {
+                return false;
+            }
+            return Math.abs(window.visualViewport.scale - 1) > 0.03;
         }
 
         function detectSplitScreenOrFloating() {
@@ -2480,49 +2544,134 @@ function testWrite() {
             const base = examState.baselineViewport;
             const keyboardLikelyOpen = isFormControlFocused();
 
-            // 1) กรณีใช้งานบนมือถือหรือแท็บเล็ต (เทียบกับพื้นที่หน้าจอจริง)
+            // 0) หากผู้ใช้กำลังใช้นิ้วซูมดูโจทย์หรือแผนภาพ (Pinch-to-Zoom) ให้ไม่ถือว่าเป็นการเปิดหน้าต่างลอย
+            if (isPinchZoomed() && !examState.isSplitScreenActive) {
+                return { isSplit: false, reason: "" };
+            }
+
+            // คำนวณอัตราการซูมของหน้าเว็บจาก devicePixelRatio (รองรับการซูมของเบราว์เซอร์ทั้งมือถือและคอมพิวเตอร์)
+            const currentDpr = window.devicePixelRatio || 1;
+            const dprZoomFactor = (base && base.dpr > 0 && currentDpr > 0) ? (currentDpr / base.dpr) : 1;
+            const adjW = iw * dprZoomFactor;
+            const adjH = ih * dprZoomFactor;
+
+            // ขนาดหน้าต่างภายนอกจริงของเบราว์เซอร์ (จะไม่หดลงเมื่อผู้ใช้ซูมหน้าเว็บ)
+            const ow = (!inIframe && window.outerWidth > 0) ? window.outerWidth : 0;
+            const oh = (!inIframe && window.outerHeight > 0) ? window.outerHeight : 0;
+
+            // ใช้ขนาดที่ชดเชยการซูมแล้วสำหรับการเปรียบเทียบ
+            const effW = ow > 0 ? Math.max(adjW, ow) : adjW;
+            const effH = oh > 0 ? Math.max(adjH, oh) : adjH;
+
+            // ตรวจสอบว่ามุมการหมุนหน้าจอของเครื่องเปลี่ยนไปหรือไม่ (ช่วยดักจับแม้ resize จะเกิดก่อน orientationchange)
+            const currentAngle = getScreenOrientationAngle();
+            const hasPhysicalRotation = (
+                typeof examState.lastOrientationAngle === "number" &&
+                currentAngle !== examState.lastOrientationAngle
+            );
+            if (hasPhysicalRotation) {
+                examState.lastOrientationAngle = currentAngle;
+                examState.orientationCooldownUntil = Date.now() + 850;
+                clearTimeout(examState.splitScreenDebounceTimer);
+                examState.splitScreenDebounceTimer = setTimeout(() => {
+                    evaluateSplitScreenState();
+                }, 900);
+            }
+
+            const isNotZoomed = !isPinchZoomed() && Math.abs(dprZoomFactor - 1) <= 0.03;
+
+            // 1) กรณีใช้งานบนมือถือหรือแท็บเล็ต (เทียบกับพื้นที่หน้าจอจริงแบบไม่ขึ้นกับแนวตั้ง/แนวนอน)
             if (isMobile && !inIframe) {
                 const sw = window.screen.availWidth || window.screen.width;
                 const sh = window.screen.availHeight || window.screen.height;
                 const screenArea = Math.max(1, sw * sh);
-                const viewArea = iw * ih;
+                const viewArea = effW * effH;
                 const areaRatio = viewArea / screenArea;
 
                 const minScreen = Math.min(sw, sh);
                 const maxScreen = Math.max(sw, sh);
-                const minView = Math.min(iw, ih);
-                const maxView = Math.max(iw, ih);
+                const minView = Math.min(effW, effH);
+                const maxView = Math.max(effW, effH);
+                const isLandscapeNow = effW >= effH;
 
                 // หากกำลังพิมพ์ในช่องกรอกคำตอบ คีย์บอร์ดมือถือจะทำให้ความสูงลดลงชั่วคราว
                 // จึงตรวจจับเฉพาะกรณีที่ความกว้างหน้าจอลดลงผิดปกติ (หน้าต่างลอย/แบ่งจอซ้าย-ขวา)
                 if (keyboardLikelyOpen) {
-                    const expectedW = (base && base.w) ? base.w : minScreen;
-                    if (iw < expectedW * 0.82 && iw < minScreen * 0.84) {
+                    const expectedW = isLandscapeNow ? maxScreen : minScreen;
+                    if (effW < expectedW * 0.78) {
                         return { isSplit: true, reason: "เปิดหน้าต่างลอยหรือแบ่งหน้าจอ" };
                     }
                     return { isSplit: false, reason: "" };
                 }
 
-                // ตรวจจับหน้าต่างลอย (ทั้งกว้างและสูงเล็กกว่าหน้าจอจริง) หรือแบ่งหน้าจอ (พื้นที่ลดลงเกินเกณฑ์)
-                if (minView < minScreen * 0.82 && maxView < maxScreen * 0.82) {
+                // หากกรอบหน้าต่างภายนอกของเบราว์เซอร์ยังคงเต็มหน้าจออยู่ (รองรับทั้งแนวตั้งและแนวนอน) แสดงว่าไม่ได้แบ่งหน้าจอ
+                if (ow > 0 && oh > 0) {
+                    const minOuter = Math.min(ow, oh);
+                    const maxOuter = Math.max(ow, oh);
+                    if (minOuter >= minScreen * 0.85 && maxOuter >= maxScreen * 0.82) {
+                        if (isNotZoomed) updateBaselineViewport(iw, ih, ow, oh, currentDpr);
+                        return { isSplit: false, reason: "" };
+                    }
+                }
+
+                // ตรวจจับหน้าต่างลอย (ทั้งด้านสั้นและด้านยาวเล็กกว่าหน้าจอจริงมาก)
+                if (minView < minScreen * 0.78 && maxView < maxScreen * 0.78) {
                     return { isSplit: true, reason: "เปิดหน้าต่างลอย (Floating Window)" };
                 }
-                if (areaRatio < 0.62 || maxView < maxScreen * 0.64) {
+
+                // ตรวจจับโหมดแบ่งหน้าจอ (ในแนวนอนแถบที่อยู่เบราว์เซอร์กินสัดส่วนความสูงมากกว่าแนวตั้ง จึงผ่อนเกณฑ์พื้นที่ในแนวนอน)
+                const minAllowedArea = isLandscapeNow ? 0.46 : 0.58;
+                if (maxView < maxScreen * 0.66 || areaRatio < minAllowedArea) {
                     return { isSplit: true, reason: "เปิดโหมดแบ่งหน้าจอ (Split-Screen)" };
                 }
 
-                // อัปเดตขนาดอ้างอิงเมื่ออยู่ในหน้าจอเต็มปกติ (เช่น หลังหมุนหน้าจอ)
-                if (areaRatio >= 0.72) {
-                    examState.baselineViewport = { w: iw, h: ih, area: viewArea };
+                // อัปเดตขนาดอ้างอิงเมื่ออยู่ในหน้าจอเต็มปกติและไม่ได้ซูมอยู่ (รวมถึงหลังหมุนหน้าจอ)
+                if (isNotZoomed && maxView >= maxScreen * 0.75) {
+                    updateBaselineViewport(iw, ih, ow, oh, currentDpr);
                 }
                 return { isSplit: false, reason: "" };
             }
 
-            // 2) กรณีคอมพิวเตอร์/โน้ตบุ๊ก หรือหน้าต่างพรีวิว (ตรวจจับการย่อ/แบ่งครึ่งหน้าต่างระหว่างสอบ)
+            // 2) กรณีคอมพิวเตอร์/โน้ตบุ๊ก หรือหน้าต่างพรีวิว/iframe (ตรวจจับการย่อ/แบ่งครึ่งหน้าต่าง โดยรองรับการหมุนหน้าจอ)
             if (base && base.w > 0 && base.h > 0) {
-                const widthRatio = iw / base.w;
-                const heightRatio = ih / base.h;
-                const areaRatio = (iw * ih) / Math.max(1, base.area);
+                // หากไม่ได้อยู่ใน iframe และขนาดกรอบหน้าต่างภายนอกไม่ลดลง (เทียบแบบไม่สนแนวตั้ง-แนวนอน รองรับทั้งการซูมและการหมุนจอ)
+                if (!inIframe && ow > 0 && oh > 0 && base.outerW > 0 && base.outerH > 0) {
+                    const baseOuterMin = Math.min(base.outerW, base.outerH);
+                    const baseOuterMax = Math.max(base.outerW, base.outerH);
+                    const curOuterMin = Math.min(ow, oh);
+                    const curOuterMax = Math.max(ow, oh);
+                    if (curOuterMin >= baseOuterMin * 0.88 && curOuterMax >= baseOuterMax * 0.88) {
+                        if ((iw >= ih) !== base.isLandscape && isNotZoomed) {
+                            updateBaselineViewport(iw, ih, ow, oh, currentDpr);
+                        }
+                        return { isSplit: false, reason: "" };
+                    }
+                }
+
+                const baseMin = Math.min(base.w, base.h);
+                const baseMax = Math.max(base.w, base.h);
+                const curMin = Math.min(adjW, adjH);
+                const curMax = Math.max(adjW, adjH);
+                const areaRatio = (adjW * adjH) / Math.max(1, base.area);
+                const curIsLandscape = adjW >= adjH;
+                const orientationFlipped = (base.isLandscape !== undefined)
+                    ? (curIsLandscape !== base.isLandscape)
+                    : ((base.w >= base.h) !== curIsLandscape);
+
+                // หากตรวจพบการหมุนหน้าจอ (แนวตั้ง <-> แนวนอน) ที่ด้านยาวและพื้นที่ยังใกล้เคียงเดิม ให้ปรับฐานขนาดใหม่และไม่นับว่าย่อหน้าต่าง
+                if (hasPhysicalRotation || (orientationFlipped && (isMobile || inIframe))) {
+                    const maxKeepRatio = curMax / Math.max(1, baseMax);
+                    const minKeepRatio = curMin / Math.max(1, baseMin);
+                    if (maxKeepRatio >= 0.78 && minKeepRatio >= 0.56 && areaRatio >= 0.52) {
+                        if (isNotZoomed) {
+                            updateBaselineViewport(iw, ih, ow, oh, currentDpr);
+                        }
+                        return { isSplit: false, reason: "" };
+                    }
+                }
+
+                const widthRatio = adjW / base.w;
+                const heightRatio = adjH / base.h;
 
                 if (keyboardLikelyOpen && widthRatio >= 0.85) {
                     return { isSplit: false, reason: "" };
@@ -2537,8 +2686,8 @@ function testWrite() {
             if (!inIframe && !isMobile) {
                 const sw = window.screen.availWidth || window.screen.width;
                 const sh = window.screen.availHeight || window.screen.height;
-                const desktopAreaRatio = (iw * ih) / Math.max(1, sw * sh);
-                if (iw < sw * 0.58 || desktopAreaRatio < 0.45) {
+                const desktopAreaRatio = (effW * effH) / Math.max(1, sw * sh);
+                if (effW < sw * 0.58 || desktopAreaRatio < 0.45) {
                     return { isSplit: true, reason: "หน้าต่างถูกแบ่งครึ่งหรือย่อขนาด (Split-Screen)" };
                 }
             }
@@ -3541,6 +3690,7 @@ function testWrite() {
             examState.awayStartTime = null;
             examState.activeLogIndex = -1;
             stopSplitScreenMonitor();
+            examState.lastOrientationAngle = getScreenOrientationAngle();
             examState.baselineViewport = null;
             releaseWakeLock();
             clearExamWatermark();
