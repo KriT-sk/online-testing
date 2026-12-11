@@ -1,1 +1,2666 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>แบบทดสอบกลางภาค ค22102 (ม.2) • โรงเรียนวีรวัฒน์โยธิน</title>
+    <!-- โหลด Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- โหลดฟอนต์ภาษาไทย Sarabun และ Prompt เพื่อความคมชัดและอ่านง่าย -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Sarabun', 'Inter', 'sans-serif'],
+                        heading: ['Prompt', 'Sarabun', 'sans-serif']
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        body {
+            font-family: 'Sarabun', 'Inter', sans-serif;
+            background-color: #f1f5f9;
+            color: #0f172a;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* ปรับแต่งตัวเลือกข้อสอบเมื่อถูกเลือก */
+        .choice-card input[type="radio"]:checked + .choice-box {
+            border-color: #2563eb;
+            background-color: #eff6ff;
+            box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.18);
+        }
+        .choice-card input[type="radio"]:checked + .choice-box .choice-badge {
+            background-color: #2563eb;
+            color: #ffffff;
+            border-color: #2563eb;
+        }
+        /* สกอร์ลบาร์แบบนุ่มนวล */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
 
+    <!-- แถบนำทางด้านบน (Sticky Header) -->
+    <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm">
+        <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+                <div onclick="handleTeacherSecretTap()"
+                    class="w-10 h-10 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white flex items-center justify-center font-heading font-bold text-lg shadow-sm shrink-0 select-none cursor-default">
+                    ว.ย.
+                </div>
+                <div class="min-w-0">
+                    <h1 class="font-heading font-bold text-slate-900 text-sm sm:text-base truncate">
+                        แบบทดสอบกลางภาค ค22102 (ม.2)
+                    </h1>
+                    <p class="text-xs text-slate-500 truncate">โรงเรียนวีรวัฒน์โยธิน • ภาคเรียนที่ 2/2569</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 shrink-0">
+                <!-- ตัวนับจำนวนครั้งการสลับหน้าจอ (แสดงเมื่อเริ่มสอบ) -->
+                <div id="antiCheatBadge" class="hidden items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-100 border border-slate-200 text-slate-700 font-heading font-semibold text-xs sm:text-sm"
+                    title="จำนวนครั้งที่สลับหน้าจอหรือออกจากแอป">
+                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                    </svg>
+                    <span id="antiCheatBadgeText">สลับหน้าจอ: 0/2</span>
+                </div>
+
+                <!-- ตัวจับเวลา (แสดงเมื่อเริ่มสอบ) -->
+                <div id="timerBadge" class="hidden items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 font-heading font-semibold text-sm">
+                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    <span id="timerText">60:00</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- เนื้อหาหลัก -->
+    <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-6 sm:py-8">
+
+        <!-- ===============================================================
+             ส่วนที่ 1: หน้าลงทะเบียนข้อมูลผู้เข้าสอบ (Intro & Student Info)
+             =============================================================== -->
+        <section id="introSection" class="max-w-2xl mx-auto">
+            <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+                <!-- แบนเนอร์หัวข้อสอบ -->
+                <div class="bg-gradient-to-br from-blue-700 via-blue-800 to-indigo-900 text-white p-6 sm:p-8 text-center">
+                    <span class="inline-block px-3.5 py-1 rounded-full bg-white/15 text-blue-100 text-xs font-heading font-semibold tracking-wider mb-3">
+                        STANDARD CLASS • ข้อสอบออนไลน์
+                    </span>
+                    <h2 class="font-heading text-xl sm:text-2xl font-bold leading-snug">
+                        โรงเรียนวีรวัฒน์โยธิน อำเภอเมือง จังหวัดสุรินทร์
+                    </h2>
+                    <p class="text-blue-100 text-sm sm:text-base mt-1">
+                        แบบทดสอบกลางภาค ภาคเรียนที่ 2 ปีการศึกษา 2569
+                    </p>
+                    <p class="font-heading text-base sm:text-lg font-semibold mt-2 text-amber-300">
+                        รายวิชาคณิตศาสตร์พื้นฐาน 4 (ค22102) ชั้นมัธยมศึกษาปีที่ 2
+                    </p>
+                </div>
+
+                <!-- คำชี้แจงและฟอร์มกรอกข้อมูลนักเรียน -->
+                <div class="p-6 sm:p-8 space-y-6">
+                    <div class="bg-blue-50/70 border border-blue-100 rounded-2xl p-4 sm:p-5 space-y-2">
+                        <h3 class="font-heading font-semibold text-blue-900 text-sm sm:text-base flex items-center gap-2">
+                            <svg class="w-5 h-5 text-blue-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            คำชี้แจงการทำแบบทดสอบ
+                        </h3>
+                        <ul class="space-y-1.5 text-sm text-slate-700 list-disc list-inside">
+                            <li>เวลาในการทำแบบทดสอบ <strong>60 นาที</strong> คะแนนเต็ม <strong>30 คะแนน</strong></li>
+                            <li><strong>ตอนที่ 1:</strong> แบบปรนัย 4 ตัวเลือก จำนวน <strong>24 ข้อ</strong> รวม 24 คะแนน (ข้อละ 1 คะแนน)</li>
+                            <li><strong>ตอนที่ 2:</strong> แบบอัตนัย/เติมคำตอบ จำนวน <strong>3 ข้อใหญ่</strong> รวม 6 คะแนน (ข้อละ 2 คะแนน)</li>
+                            <li>เมื่อกดส่งคำตอบ ระบบจะตรวจคะแนนอัตโนมัติและส่งผลคะแนนไปยัง Google Sheet ของครูผู้สอนทันที</li>
+                            <li class="text-rose-700 font-medium">
+                                <strong>ระบบป้องกันการทุจริต:</strong> ห้ามสลับแท็บ เปลี่ยนหน้าต่าง หรือสลับแอปขณะทำข้อสอบ ระบบจะแจ้งเตือนทุกครั้งที่กลับมา (สลับได้ไม่เกิน <strong>2 ครั้ง</strong>) หากเกิน 2 ครั้ง ระบบจะ<strong>สิ้นสุดการสอบและส่งคะแนนพร้อมบันทึกพฤติกรรมให้ครูทันที</strong>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <!-- ฟอร์มระบุชื่อ ชั้น เลขที่ -->
+                    <form id="studentForm" onsubmit="startExam(event)" class="space-y-4">
+                        <div class="space-y-1.5">
+                            <label for="studentName" class="block text-sm font-semibold text-slate-700">
+                                ชื่อ - นามสกุล <span class="text-rose-500">*</span>
+                            </label>
+                            <input type="text" id="studentName" required placeholder="เช่น เด็กชายรักเรียน ขยันยิ่ง"
+                                class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div class="space-y-1.5">
+                                <label for="studentClass" class="block text-sm font-semibold text-slate-700">
+                                    ระดับชั้น / ห้อง <span class="text-rose-500">*</span>
+                                </label>
+                                <select id="studentClass" required
+                                    class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-white text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                                    <option value="">-- เลือกห้องเรียน --</option>
+                                    <option value="ม.2/1">ม.2/1</option>
+                                    <option value="ม.2/2">ม.2/2</option>
+                                    <option value="ม.2/3">ม.2/3</option>
+                                    <option value="ม.2/4">ม.2/4</option>
+                                    <option value="ม.2/5">ม.2/5</option>
+                                    <option value="ม.2/6">ม.2/6</option>
+                                    <option value="ม.2/7">ม.2/7</option>
+                                    <option value="ม.2/8">ม.2/8</option>
+                                    <option value="ม.2/9">ม.2/9</option>
+                                    <option value="ม.2/10">ม.2/10</option>
+                                    <option value="ม.2/11">ม.2/11</option>
+                                    <option value="ม.2/12">ม.2/12</option>
+                                    <option value="ม.2/13">ม.2/13</option>
+                                    <option value="ม.2/14">ม.2/14</option>
+                                </select>
+                            </div>
+
+                            <div class="space-y-1.5">
+                                <label for="studentNumber" class="block text-sm font-semibold text-slate-700">
+                                    เลขที่ <span class="text-rose-500">*</span>
+                                </label>
+                                <input type="number" id="studentNumber" required min="1" max="60" placeholder="เช่น 15"
+                                    class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                            </div>
+                        </div>
+
+                        <!-- ซ่อนแถบสถานะและการตั้งค่า Google Sheet -->
+                        <div id="introSheetStatus" class="hidden"></div>
+
+                        <button type="submit"
+                            class="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-heading font-semibold text-base shadow-md hover:shadow-lg transition flex items-center justify-center gap-2">
+                            <span>เริ่มทำแบบทดสอบ</span>
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+                            </svg>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===============================================================
+             ส่วนที่ 2: หน้าทำแบบทดสอบ (Exam Section)
+             =============================================================== -->
+        <section id="examSection" class="hidden space-y-6">
+
+            <!-- แถบข้อมูลผู้เข้าสอบ + ความคืบหน้า -->
+            <div class="bg-white rounded-3xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-heading font-bold shrink-0">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                            </svg>
+                        </div>
+                        <div>
+                            <p id="displayStudentName" class="font-heading font-semibold text-slate-900 text-sm sm:text-base"></p>
+                            <p id="displayStudentMeta" class="text-xs text-slate-500"></p>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-xs text-slate-500">ทำไปแล้ว</p>
+                        <p id="progressCountText" class="font-heading font-bold text-blue-600 text-sm sm:text-base">0 / 27 ข้อ</p>
+                    </div>
+                </div>
+
+                <!-- แถบ Progress Bar -->
+                <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                    <div id="progressBarFill" class="h-full bg-gradient-to-r from-blue-500 to-indigo-600 rounded-full transition-all duration-300" style="width: 0%"></div>
+                </div>
+
+                <!-- แผงสารบัญข้อสอบสำหรับกระโดดไปยังข้อที่ต้องการ -->
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-semibold text-slate-600">สารบัญข้อสอบ (คลิกเพื่อเลื่อนไปยังข้อสอบ)</span>
+                        <div class="flex items-center gap-3 text-[11px] text-slate-500">
+                            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-blue-600 inline-block"></span> ทำแล้ว</span>
+                            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-slate-200 inline-block"></span> ยังไม่ทำ</span>
+                        </div>
+                    </div>
+                    <div id="questionNavigator" class="flex flex-wrap gap-1.5"></div>
+                </div>
+            </div>
+
+            <!-- หัวข้อตอนที่ 1 -->
+            <div class="bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-2xl px-5 py-4 shadow-sm">
+                <h2 class="font-heading font-bold text-lg">ตอนที่ 1 แบบปรนัย 4 ตัวเลือก</h2>
+                <p class="text-blue-100 text-sm">จำนวน 24 ข้อ รวม 24 คะแนน (ข้อละ 1 คะแนน) — เลือกคำตอบที่ถูกต้องที่สุดเพียงข้อเดียว</p>
+            </div>
+
+            <!-- คอนเทนเนอร์แสดงข้อสอบตอนที่ 1 (สร้างด้วย JS) -->
+            <div id="part1Container" class="space-y-5"></div>
+
+            <!-- หัวข้อตอนที่ 2 -->
+            <div class="bg-gradient-to-r from-emerald-600 to-teal-600 text-white rounded-2xl px-5 py-4 shadow-sm mt-8">
+                <h2 class="font-heading font-bold text-lg">ตอนที่ 2 แบบอัตนัย / เติมคำตอบ</h2>
+                <p class="text-emerald-100 text-sm">จำนวน 3 ข้อ รวม 6 คะแนน (ข้อละ 2 คะแนน) — เติมคำตอบและเลือกเหตุผลให้ครบถ้วนสมบูรณ์</p>
+            </div>
+
+            <!-- คอนเทนเนอร์แสดงข้อสอบตอนที่ 2 -->
+            <div id="part2Container" class="space-y-5"></div>
+
+            <!-- ปุ่มส่งคำตอบด้านล่าง -->
+            <div class="bg-white rounded-3xl border border-slate-200 p-6 text-center shadow-sm space-y-3">
+                <p class="text-sm text-slate-600">กรุณาตรวจสอบคำตอบให้ครบถ้วนก่อนกดส่ง เมื่อกดส่งแล้วระบบจะตรวจคะแนนและบันทึกผลไปยัง Google Sheet ทันที</p>
+                <button type="button" onclick="openSubmitConfirmModal()"
+                    class="w-full sm:w-auto px-10 py-3.5 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-heading font-bold text-base shadow-md hover:shadow-lg transition inline-flex items-center justify-center gap-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    <span>ส่งคำตอบและตรวจคะแนน</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- ===============================================================
+             ส่วนที่ 3: หน้าสรุปผลคะแนน & หน้าเฉลยคำตอบ (Result Section)
+             =============================================================== -->
+        <section id="resultSection" class="hidden max-w-3xl mx-auto">
+            <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+                <!-- หัวการ์ดผลสอบ -->
+                <div class="bg-gradient-to-br from-blue-700 to-indigo-800 text-white p-6 sm:p-8 text-center">
+                    <div class="w-16 h-16 mx-auto rounded-full bg-white/15 flex items-center justify-center mb-3">
+                        <svg class="w-9 h-9 text-amber-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z" />
+                        </svg>
+                    </div>
+                    <h2 class="font-heading text-2xl font-bold">ส่งคำตอบเรียบร้อยแล้ว!</h2>
+                    <p id="resStudentSummary" class="text-blue-100 text-sm sm:text-base mt-1"></p>
+                </div>
+
+                <div class="p-6 sm:p-8 space-y-6">
+                    <!-- คะแนนรวม -->
+                    <div class="text-center">
+                        <p class="text-sm font-medium text-slate-500">คะแนนรวมสุทธิ</p>
+                        <div class="flex items-baseline justify-center gap-1 mt-1">
+                            <span id="resTotalScore" class="font-heading text-5xl sm:text-6xl font-bold text-blue-600">0</span>
+                            <span class="font-heading text-xl text-slate-400 font-semibold">/ 30</span>
+                        </div>
+                        <div id="resGradeBadge" class="inline-block mt-3 px-4 py-1.5 rounded-full text-sm font-semibold"></div>
+                    </div>
+
+                    <!-- แยกคะแนนแต่ละตอน -->
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div class="bg-blue-50/70 border border-blue-100 rounded-2xl p-4 text-center">
+                            <p class="text-xs font-semibold text-blue-700 uppercase">ตอนที่ 1 (ปรนัย)</p>
+                            <p id="resPart1Score" class="font-heading text-2xl font-bold text-blue-900 mt-1">0 / 24</p>
+                            <p id="resPart1Detail" class="text-xs text-slate-500 mt-0.5">ถูก 0 / 24 ข้อ</p>
+                        </div>
+                        <div class="bg-emerald-50/70 border border-emerald-100 rounded-2xl p-4 text-center">
+                            <p class="text-xs font-semibold text-emerald-700 uppercase">ตอนที่ 2 (อัตนัย)</p>
+                            <p id="resPart2Score" class="font-heading text-2xl font-bold text-emerald-900 mt-1">0 / 6</p>
+                            <p id="resPart2Detail" class="text-xs text-slate-500 mt-0.5">ถูก 0 / 12 ข้อย่อย</p>
+                        </div>
+                        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 text-center">
+                            <p class="text-xs font-semibold text-slate-600 uppercase">เวลาที่ใช้</p>
+                            <p id="resTimeUsed" class="font-heading text-2xl font-bold text-slate-800 mt-1">00:00</p>
+                            <p class="text-xs text-slate-500 mt-0.5">จากเวลาสอบ 60 นาที</p>
+                        </div>
+                    </div>
+
+                    <!-- สรุปพฤติกรรมการสอบ (การสลับหน้าจอ/แอป) -->
+                    <div id="resBehaviorBox" class="rounded-2xl p-4 border flex items-start gap-3">
+                        <div id="resBehaviorIcon" class="mt-0.5 shrink-0"></div>
+                        <div class="min-w-0 flex-1">
+                            <p id="resBehaviorTitle" class="font-heading font-semibold text-sm"></p>
+                            <p id="resBehaviorDetail" class="text-xs mt-0.5 leading-relaxed opacity-90"></p>
+                        </div>
+                    </div>
+
+                    <!-- สถานะการส่งไปยัง Google Sheet -->
+                    <div id="sheetSyncBox" class="rounded-2xl p-4 border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="flex items-start gap-3">
+                            <div id="sheetSyncIcon" class="mt-0.5 shrink-0"></div>
+                            <div>
+                                <p id="sheetSyncTitle" class="font-heading font-semibold text-sm"></p>
+                                <p id="sheetSyncMessage" class="text-xs mt-0.5 opacity-90"></p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <button type="button" id="retrySyncBtn" onclick="retrySendToSheet()"
+                                class="hidden px-3.5 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition">
+                                ส่งข้อมูลอีกครั้ง
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- ปุ่มจัดการหลังสอบ -->
+                    <div class="flex flex-col sm:flex-row flex-wrap items-center justify-center gap-3 pt-2">
+                        <button type="button" id="toggleReviewBtn" onclick="handleReviewButtonClick()"
+                            class="w-full sm:w-auto px-6 py-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-heading font-semibold text-sm shadow-sm transition flex items-center justify-center gap-2">
+                            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                            </svg>
+                            <span id="toggleReviewBtnText">ดูเฉลยคำตอบ (ใส่รหัสผ่าน)</span>
+                        </button>
+                        <button type="button" onclick="downloadResultCSV()"
+                            class="w-full sm:w-auto px-6 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-heading font-semibold text-sm transition">
+                            ดาวน์โหลดผลสอบ (CSV)
+                        </button>
+                        <button type="button" onclick="resetExam()"
+                            class="w-full sm:w-auto px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-heading font-semibold text-sm transition">
+                            ทำข้อสอบใหม่ (นักเรียนคนถัดไป)
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- หน้าเฉลยคำตอบ (ซ่อนไว้จนกว่าจะปลดล็อกด้วยรหัสผ่าน K4644) -->
+            <div id="reviewSection" class="hidden mt-6 bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="bg-gradient-to-r from-amber-500 to-orange-500 text-white px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <h3 class="font-heading font-bold text-lg flex items-center gap-2">
+                            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            เฉลยและรายละเอียดการตรวจคำตอบ
+                        </h3>
+                        <p class="text-amber-100 text-xs sm:text-sm mt-0.5">ปลดล็อกสำหรับครูผู้สอน / ผู้มีรหัสผ่านเรียบร้อยแล้ว</p>
+                    </div>
+                    <button type="button" onclick="lockAndHideReview()"
+                        class="px-4 py-2 rounded-xl bg-white/20 hover:bg-white/30 text-white font-heading font-semibold text-xs sm:text-sm transition self-start sm:self-auto">
+                        ล็อกและซ่อนเฉลย
+                    </button>
+                </div>
+
+                <div class="p-5 sm:p-6 space-y-6">
+                    <!-- เฉลยตอนที่ 1 -->
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+                            <h4 class="font-heading font-bold text-blue-900 text-base">ตอนที่ 1 แบบปรนัย 24 ข้อ (ข้อละ 1 คะแนน)</h4>
+                            <span id="reviewPart1Badge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-blue-100 text-blue-800"></span>
+                        </div>
+                        <div id="reviewPart1List" class="space-y-3"></div>
+                    </div>
+
+                    <!-- เฉลยตอนที่ 2 -->
+                    <div class="space-y-3 pt-2">
+                        <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+                            <h4 class="font-heading font-bold text-emerald-900 text-base">ตอนที่ 2 แบบอัตนัย 3 ข้อใหญ่ (ข้อละ 2 คะแนน)</h4>
+                            <span id="reviewPart2Badge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800"></span>
+                        </div>
+                        <div id="reviewPart2List" class="space-y-3"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ท้ายเว็บ -->
+    <footer class="py-5 text-center text-xs text-slate-400">
+        กลุ่มสาระการเรียนรู้คณิตศาสตร์ โรงเรียนวีรวัฒน์โยธิน • รายวิชา ค22102 ภาคเรียนที่ 2/2569
+    </footer>
+
+    <!-- ===============================================================
+         หน้าต่างยืนยันการส่งข้อสอบ (Submit Confirmation Modal)
+         =============================================================== -->
+    <div id="submitConfirmModal" onclick="if (event.target === this) closeSubmitConfirmModal()"
+        class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
+            <div class="p-6 space-y-4">
+                <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                </div>
+                <div>
+                    <h3 class="font-heading font-bold text-lg text-slate-900">ยืนยันการส่งแบบทดสอบ</h3>
+                    <p id="submitConfirmMsg" class="text-sm text-slate-600 mt-1 leading-relaxed"></p>
+                </div>
+                <div id="unansweredWarning" class="hidden bg-amber-50 border border-amber-200 text-amber-800 rounded-xl p-3 text-xs leading-relaxed"></div>
+                <div class="flex items-center justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeSubmitConfirmModal()"
+                        class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-heading font-semibold text-sm transition">
+                        กลับไปตรวจสอบ
+                    </button>
+                    <button type="button" onclick="confirmSubmitExam()"
+                        class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-heading font-semibold text-sm shadow-sm transition">
+                        ยืนยันส่งคำตอบ
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===============================================================
+         หน้าต่างแจ้งเตือนการสลับหน้าจอ / สิ้นสุดการสอบอัตโนมัติ (Anti-Cheat Modal)
+         =============================================================== -->
+    <div id="antiCheatModal"
+        class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
+            <div id="antiCheatModalHeader" class="bg-gradient-to-r from-amber-500 to-orange-600 text-white px-6 py-4 flex items-center gap-3">
+                <div class="w-10 h-10 rounded-2xl bg-white/20 flex items-center justify-center shrink-0">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                    </svg>
+                </div>
+                <div>
+                    <h3 id="antiCheatModalTitle" class="font-heading font-bold text-base sm:text-lg">แจ้งเตือนการสลับหน้าจอ</h3>
+                    <p id="antiCheatModalSubtitle" class="text-amber-100 text-xs">ระบบตรวจพบการออกจากหน้าแบบทดสอบ</p>
+                </div>
+            </div>
+
+            <div class="p-6 space-y-4">
+                <div id="antiCheatCountBanner" class="rounded-2xl p-3.5 text-center border font-heading font-bold text-sm"></div>
+                <p id="antiCheatModalMessage" class="text-sm text-slate-700 leading-relaxed"></p>
+                <div id="antiCheatLogBox" class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-600 space-y-1 max-h-32 overflow-y-auto"></div>
+                <div class="pt-1">
+                    <button type="button" id="antiCheatAckBtn" onclick="closeAntiCheatModal()"
+                        class="w-full py-3 px-5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-heading font-bold text-sm shadow-sm transition">
+                        รับทราบและกลับไปทำข้อสอบ
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===============================================================
+         หน้าต่างกรอกรหัสผ่านเข้าดูเฉลย (รหัสผ่าน: K4644)
+         =============================================================== -->
+    <div id="answerKeyModal" onclick="if (event.target === this) closeAnswerKeyModal()"
+        class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
+            <div class="bg-gradient-to-r from-amber-500 to-orange-500 text-white px-6 py-4 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                        </svg>
+                    </div>
+                    <div>
+                        <h3 class="font-heading font-bold text-base">ยืนยันรหัสผ่านเข้าดูเฉลย</h3>
+                        <p class="text-amber-100 text-xs">สำหรับครูผู้สอนหรือผู้ได้รับอนุญาต</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeAnswerKeyModal()"
+                    class="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center transition"
+                    aria-label="ปิดหน้าต่าง">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <form onsubmit="verifyAnswerKeyPassword(event)" class="p-6 space-y-4">
+                <div class="space-y-1.5">
+                    <label for="answerKeyPassInput" class="block text-sm font-semibold text-slate-700">
+                        กรอกรหัสเข้าดูเฉลย
+                    </label>
+                    <div class="relative">
+                        <input type="password" id="answerKeyPassInput" autocomplete="off"
+                            placeholder="กรอกรหัสผ่านเพื่อปลดล็อก..."
+                            class="w-full px-4 py-3 pr-12 rounded-xl border border-slate-300 text-sm font-mono tracking-wider focus:outline-none focus:ring-2 focus:ring-amber-500">
+                        <button type="button" onclick="toggleAnswerKeyPassVisibility()"
+                            class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1"
+                            title="แสดง/ซ่อนรหัสผ่าน">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                            </svg>
+                        </button>
+                    </div>
+                    <p id="answerKeyError" class="hidden text-xs font-medium text-rose-600 pt-1">
+                        รหัสผ่านไม่ถูกต้อง กรุณาตรวจสอบและลองใหม่อีกครั้ง
+                    </p>
+                </div>
+
+                <div class="flex items-center justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeAnswerKeyModal()"
+                        class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-heading font-semibold text-sm transition">
+                        ยกเลิก
+                    </button>
+                    <button type="submit"
+                        class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-heading font-semibold text-sm shadow-sm transition">
+                        ยืนยันและเปิดดูเฉลย
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===============================================================
+         หน้าต่างตั้งค่าเชื่อมต่อ Google Sheet (สำหรับครูผู้สอน)
+         =============================================================== -->
+    <div id="settingsModal" onclick="if (event.target === this) closeSettingsModal()"
+        class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-2xl max-h-[90vh] rounded-3xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden">
+            <div class="bg-gradient-to-r from-emerald-600 to-teal-600 text-white px-6 py-4 flex items-center justify-between shrink-0">
+                <div>
+                    <h3 class="font-heading font-bold text-base sm:text-lg">ตั้งค่าการส่งคะแนนไปยัง Google Sheet</h3>
+                    <p class="text-emerald-100 text-xs">เชื่อมต่อไฟล์ปลายทางอัตโนมัติด้วย Google Apps Script</p>
+                </div>
+                <button type="button" onclick="closeSettingsModal()"
+                    class="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <div class="p-6 overflow-y-auto space-y-5 text-sm">
+                <!-- ข้อมูล Sheet ปลายทาง -->
+                <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 space-y-1.5">
+                    <p class="font-heading font-semibold text-emerald-900 text-xs uppercase">Google Sheet ปลายทางที่กำหนดไว้</p>
+                    <a href="https://docs.google.com/spreadsheets/d/1-4ad0yxI51IQEA_sjoRcNksOVQgBHHiFY4PqBAGMXtw/edit"
+                        target="_blank" rel="noopener noreferrer"
+                        class="text-emerald-700 hover:text-emerald-900 underline break-all text-xs font-mono">
+                        https://docs.google.com/spreadsheets/d/1-4ad0yxI51IQEA_sjoRcNksOVQgBHHiFY4PqBAGMXtw/
+                    </a>
+                </div>
+
+                <!-- ช่องวาง Web App URL -->
+                <div class="space-y-2">
+                    <label for="scriptUrlInput" class="block font-semibold text-slate-800">
+                        วางลิงก์ Google Apps Script Web App URL
+                    </label>
+                    <div class="flex flex-col sm:flex-row gap-2">
+                        <input type="url" id="scriptUrlInput"
+                            placeholder="https://script.google.com/macros/s/AKfycb.../exec"
+                            class="flex-1 px-4 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        <button type="button" onclick="saveScriptUrl()"
+                            class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-heading font-semibold text-sm transition shrink-0">
+                            บันทึกลิงก์
+                        </button>
+                        <button type="button" id="testSheetBtn" onclick="testSheetConnection()"
+                            class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-heading font-semibold text-sm transition shrink-0">
+                            ทดสอบส่งข้อมูล
+                        </button>
+                    </div>
+                    <div id="testSheetResult" class="hidden rounded-xl p-3 text-xs border leading-relaxed"></div>
+                    <p class="text-xs text-slate-500">
+                        *หากสร้าง Web App URL ใหม่ ให้นำลิงก์ใหม่ไปแก้ในตัวแปร <code class="bg-slate-100 px-1.5 py-0.5 rounded text-slate-700">DEFAULT_GOOGLE_SCRIPT_URL</code> ในไฟล์ HTML ด้วย
+                    </p>
+                </div>
+
+                <!-- ขั้นตอนติดตั้ง Apps Script -->
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <h4 class="font-heading font-bold text-slate-800">ขั้นตอนการอัปเดตโค้ดใน Google Sheet</h4>
+                        <button type="button" onclick="copyAppsScriptCode()"
+                            class="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-heading font-semibold transition">
+                            คัดลอกโค้ด Apps Script
+                        </button>
+                    </div>
+                    <ol class="list-decimal list-inside text-xs text-slate-600 space-y-1 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+                        <li>เปิดไฟล์ Google Sheet ปลายทาง แล้วไปที่เมนู <strong>ส่วนขยาย (Extensions) → Apps Script</strong></li>
+                        <li>ลบโค้ดเดิมออกทั้งหมด แล้ววางโค้ดด้านล่างลงไป จากนั้นกด <strong>บันทึก (Save)</strong></li>
+                        <li>เลือกฟังก์ชัน <strong>testWrite</strong> ด้านบนแล้วกด <strong>เรียกใช้ (Run)</strong> เพื่อกดอนุญาตสิทธิ์เข้าถึงชีต (ทำครั้งแรกครั้งเดียว)</li>
+                        <li>กดปุ่ม <strong>ทำให้ใช้งานได้ (Deploy) → จัดการการทำให้ใช้งานได้ (Manage deployments) → ไอคอนดินสอ (Edit)</strong></li>
+                        <li>เปลี่ยนช่องเวอร์ชันเป็น <strong>เวอร์ชันใหม่ (New version)</strong> ตรวจสอบสิทธิ์เข้าถึงเป็น <strong>ทุกคน (Anyone)</strong> แล้วกด <strong>ทำให้ใช้งานได้ (Deploy)</strong> (จะใช้ URL เดิมได้ทันที)</li>
+                    </ol>
+                    <textarea id="appsScriptCodeArea" readonly rows="12"
+                        class="w-full p-3.5 rounded-xl bg-slate-900 text-emerald-300 font-mono text-xs leading-relaxed focus:outline-none"></textarea>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- แถบแจ้งเตือนแบบ Toast (แทน alert) -->
+    <div id="toastBox" class="hidden fixed bottom-5 right-5 z-50 max-w-sm px-4 py-3 rounded-2xl shadow-xl border text-sm font-medium transition-all"></div>
+
+    <script>
+        /* =========================================================================
+           1. การตั้งค่าหลักและตัวแปรสถานะ (Configuration & State)
+           ========================================================================= */
+        const TARGET_SPREADSHEET_ID = "1-4ad0yxI51IQEA_sjoRcNksOVQgBHHiFY4PqBAGMXtw";
+        const TARGET_SPREADSHEET_URL = "https://docs.google.com/spreadsheets/d/1-4ad0yxI51IQEA_sjoRcNksOVQgBHHiFY4PqBAGMXtw/edit";
+        // ลิงก์ Google Apps Script Web App URL สำหรับส่งคะแนนไปยัง Google Sheet อัตโนมัติ
+        const DEFAULT_GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbw1jcZVi0NRPxVU3KRnedPZLLZTGJ4EBcwJ2jowYFMHXVSLfCIh4-GkjEzkiTON_kNc/exec";
+        // รหัสผ่านสำหรับปลดล็อกหน้าเฉลยคำตอบ
+        const ANSWER_KEY_PASSWORD = "K4644";
+        // เวลาสอบ 60 นาที (3600 วินาที)
+        const EXAM_DURATION_SECONDS = 60 * 60;
+        // จำนวนครั้งสูงสุดที่อนุญาตให้สลับหน้าจอ/แอปได้ (หากเกิน 2 ครั้ง จะสิ้นสุดการสอบทันที)
+        const MAX_ALLOWED_SWITCHES = 2;
+
+        const examState = {
+            student: { name: "", className: "", number: "" },
+            startTime: null,
+            remainingSeconds: EXAM_DURATION_SECONDS,
+            timerInterval: null,
+            submitted: false,
+            isExamActive: false,
+            switchCount: 0,
+            switchLogs: [],
+            isAwayFromExam: false,
+            pendingWarningReturn: false,
+            pendingTerminatedModal: false,
+            lastSwitchTimestamp: 0,
+            submitReason: "normal",
+            lastPayload: null,
+            lastReviewData: null,
+            reviewUnlocked: false,
+            passwordModalMode: "review"
+        };
+
+        // โค้ด Google Apps Script ฉบับแก้ไขสมบูรณ์ (รองรับ doGet, doPost และ testWrite)
+        const APPS_SCRIPT_TEMPLATE = `const SPREADSHEET_ID = "${TARGET_SPREADSHEET_ID}";
+const SHEET_NAME = "ผลสอบ_ค22102_2569";
+
+function getTargetSheet_() {
+  var ss = null;
+  try {
+    ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  } catch (err) {
+    ss = SpreadsheetApp.getActiveSpreadsheet();
+  }
+  var sheet = ss.getSheetByName(SHEET_NAME) || ss.insertSheet(SHEET_NAME);
+  if (sheet.getLastRow() === 0) {
+    var headers = [
+      "วันเวลาที่ส่ง", "ชื่อ-นามสกุล", "ชั้น", "เลขที่",
+      "ตอนที่ 1 (ถูก/24)", "คะแนนตอนที่ 1 (24)", "คะแนนตอนที่ 2 (6)",
+      "คะแนนรวม (30)", "เวลาที่ใช้", "พฤติกรรมการสอบ", "รายละเอียดคำตอบ"
+    ];
+    sheet.appendRow(headers);
+    sheet.getRange(1, 1, 1, headers.length).setFontWeight("bold").setBackground("#dbeafe");
+    sheet.setFrozenRows(1);
+  }
+  return sheet;
+}
+
+function doGet(e) {
+  return ContentService
+    .createTextOutput(JSON.stringify({
+      status: "ok",
+      message: "Web App พร้อมรับคะแนนสอบ ค22102 แล้ว",
+      spreadsheetId: SPREADSHEET_ID
+    }))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
+  var lock = LockService.getScriptLock();
+  var hasLock = lock.tryLock(15000);
+  try {
+    var sheet = getTargetSheet_();
+    var data = {};
+    if (e && e.postData && e.postData.contents) {
+      try { data = JSON.parse(e.postData.contents); } catch (err) { data = e.parameter || {}; }
+    } else if (e && e.parameter) {
+      data = e.parameter;
+    }
+    var timestamp = Utilities.formatDate(new Date(), "Asia/Bangkok", "dd/MM/yyyy HH:mm:ss");
+    sheet.appendRow([
+      timestamp,
+      String(data.name || "").trim(),
+      String(data.className || "").trim(),
+      String(data.number || "").trim(),
+      String(data.part1Correct || ""),
+      Number(data.part1Score || 0),
+      Number(data.part2Score || 0),
+      Number(data.totalScore || 0),
+      String(data.timeUsed || ""),
+      String(data.behaviorStatus || "ปกติ"),
+      String(data.answersSummary || "")
+    ]);
+    return ContentService
+      .createTextOutput(JSON.stringify({ status: "success", sheet: SHEET_NAME, row: sheet.getLastRow() }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService
+      .createTextOutput(JSON.stringify({ status: "error", message: err.toString() }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } finally {
+    if (hasLock) lock.releaseLock();
+  }
+}
+
+function testWrite() {
+  var sheet = getTargetSheet_();
+  var timestamp = Utilities.formatDate(new Date(), "Asia/Bangkok", "dd/MM/yyyy HH:mm:ss");
+  sheet.appendRow([timestamp, "ทดสอบระบบ", "ม.2/1", "0", "24/24", 24, 6, 30, "00:01", "ทดสอบเชื่อมต่อสำเร็จ", "TEST"]);
+}`;
+
+        /* =========================================================================
+           2. ฟังก์ชันสร้างภาพประกอบ SVG (สถิติ & เรขาคณิต)
+           ========================================================================= */
+
+        // แผนภาพจุดสำหรับข้อ 1 (น้ำหนักนักเรียน ม.2/1)
+        function createDotPlotQ1() {
+            const counts = { 36: 2, 38: 3, 40: 5, 42: 3, 44: 2, 46: 1, 48: 2, 50: 3, 52: 2, 54: 2 };
+            const minX = 35, maxX = 55;
+            const leftPad = 30, rightPad = 30, width = 520, height = 165, axisY = 128;
+            const step = (width - leftPad - rightPad) / (maxX - minX);
+
+            let ticksAndDots = "";
+            for (let v = minX; v <= maxX; v++) {
+                const x = leftPad + (v - minX) * step;
+                const isMajor = v % 5 === 0 || [38, 44, 46].includes(v);
+                ticksAndDots += `<line x1="${x}" y1="${axisY - (isMajor ? 6 : 3)}" x2="${x}" y2="${axisY + (isMajor ? 6 : 3)}" stroke="#475569" stroke-width="${isMajor ? 1.5 : 1}"/>`;
+                if (v % 5 === 0 || [38, 44, 46].includes(v)) {
+                    ticksAndDots += `<text x="${x}" y="${axisY + 20}" text-anchor="middle" font-size="11" font-weight="${v % 5 === 0 ? '700' : '500'}" fill="#334155">${v}</text>`;
+                }
+                if (counts[v]) {
+                    for (let i = 0; i < counts[v]; i++) {
+                        const cy = axisY - 16 - i * 18;
+                        ticksAndDots += `<circle cx="${x}" cy="${cy}" r="5.5" fill="#2563eb" stroke="#1d4ed8" stroke-width="1"/>`;
+                    }
+                }
+            }
+            return `
+                <div class="my-3 bg-slate-50 border border-slate-200 rounded-2xl p-3 overflow-x-auto">
+                    <svg viewBox="0 0 ${width} ${height}" class="w-full max-w-lg mx-auto h-auto">
+                        <line x1="16" y1="${axisY}" x2="${width - 16}" y2="${axisY}" stroke="#334155" stroke-width="2"/>
+                        <polygon points="${width - 16},${axisY - 4} ${width - 8},${axisY} ${width - 16},${axisY + 4}" fill="#334155"/>
+                        <polygon points="16,${axisY - 4} 8,${axisY} 16,${axisY + 4}" fill="#334155"/>
+                        ${ticksAndDots}
+                        <text x="${width / 2}" y="${height - 2}" text-anchor="middle" font-size="11" fill="#64748b">น้ำหนัก (กิโลกรัม)</text>
+                    </svg>
+                </div>
+            `;
+        }
+
+        // ฮิสโทแกรมสำหรับข้อ 7 (น้ำหนักนักเรียนชั้น ม.2)
+        function createHistogramQ7() {
+            const bars = [
+                { labelStart: "44.5", labelEnd: "49.5", val: 4 },
+                { labelStart: "49.5", labelEnd: "54.5", val: 8 },
+                { labelStart: "54.5", labelEnd: "59.5", val: 10 },
+                { labelStart: "59.5", labelEnd: "64.5", val: 14 },
+                { labelStart: "64.5", labelEnd: "69.5", val: 12 },
+                { labelStart: "69.5", labelEnd: "74.5", val: 6 }
+            ];
+            const W = 480, H = 240, padL = 52, padR = 24, padT = 24, padB = 46;
+            const plotW = W - padL - padR, plotH = H - padT - padB;
+            const maxY = 16;
+            const barW = plotW / bars.length;
+
+            let grid = "";
+            for (let y = 0; y <= 14; y += 2) {
+                const py = padT + plotH - (y / maxY) * plotH;
+                grid += `<line x1="${padL}" y1="${py}" x2="${W - padR}" y2="${py}" stroke="${y === 0 ? '#334155' : '#cbd5e1'}" stroke-width="${y === 0 ? 1.8 : 1}" stroke-dasharray="${y === 0 ? '' : '3,3'}"/>`;
+                grid += `<text x="${padL - 8}" y="${py + 4}" text-anchor="end" font-size="11" fill="#334155">${y}</text>`;
+            }
+
+            let rects = "";
+            let xLabels = `<text x="${padL}" y="${padT + plotH + 16}" text-anchor="middle" font-size="11" fill="#334155">${bars[0].labelStart}</text>`;
+            bars.forEach((b, i) => {
+                const x = padL + i * barW;
+                const bh = (b.val / maxY) * plotH;
+                const y = padT + plotH - bh;
+                rects += `<rect x="${x}" y="${y}" width="${barW}" height="${bh}" fill="#93c5fd" stroke="#1d4ed8" stroke-width="1.5"/>`;
+                xLabels += `<text x="${x + barW}" y="${padT + plotH + 16}" text-anchor="middle" font-size="11" fill="#334155">${b.labelEnd}</text>`;
+            });
+
+            return `
+                <div class="my-3 bg-slate-50 border border-slate-200 rounded-2xl p-3 overflow-x-auto">
+                    <svg viewBox="0 0 ${W} ${H}" class="w-full max-w-md mx-auto h-auto">
+                        ${grid}
+                        <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + plotH}" stroke="#334155" stroke-width="1.8"/>
+                        ${rects}
+                        ${xLabels}
+                        <text x="14" y="${padT + plotH / 2}" text-anchor="middle" font-size="11" font-weight="600" fill="#334155" transform="rotate(-90 14 ${padT + plotH / 2})">จำนวนนักเรียน (คน)</text>
+                        <text x="${padL + plotW / 2}" y="${H - 8}" text-anchor="middle" font-size="11" font-weight="600" fill="#334155">น้ำหนัก (กก.)</text>
+                    </svg>
+                </div>
+            `;
+        }
+
+        // คลังภาพ SVG เรขาคณิตสำหรับข้อ 14-24 และตอนที่ 2
+        const geoSVGs = {
+            // รูป ด.ม.ด. (สามเหลี่ยมมุมฉากซ้อนกัน ด้าน 1 ขีด - มุมฉาก - ด้าน 2 ขีด)
+            sasRightOverlap: `
+                <svg viewBox="0 0 180 140" class="w-36 sm:w-40 h-auto mx-auto">
+                    <!-- สามเหลี่ยมรูปที่ 1 -->
+                    <polygon points="24,18 118,18 24,126" fill="rgba(59,130,246,0.06)" stroke="#0f172a" stroke-width="1.8"/>
+                    <polyline points="24,30 36,30 36,18" fill="none" stroke="#0f172a" stroke-width="1.5"/>
+                    <line x1="70" y1="12" x2="70" y2="24" stroke="#dc2626" stroke-width="1.8"/>
+                    <line x1="18" y1="70" x2="30" y2="70" stroke="#2563eb" stroke-width="1.8"/>
+                    <line x1="18" y1="75" x2="30" y2="75" stroke="#2563eb" stroke-width="1.8"/>
+                    <!-- สามเหลี่ยมรูปที่ 2 หมุนออก -->
+                    <polygon points="72,32 158,76 24,126" fill="rgba(16,185,129,0.06)" stroke="#0f172a" stroke-width="1.8"/>
+                    <polyline points="66,43 77,49 83,38" fill="none" stroke="#0f172a" stroke-width="1.5"/>
+                    <line x1="117" y1="48" x2="111" y2="60" stroke="#dc2626" stroke-width="1.8"/>
+                    <line x1="42" y1="75" x2="53" y2="81" stroke="#2563eb" stroke-width="1.8"/>
+                    <line x1="40" y1="80" x2="51" y2="86" stroke="#2563eb" stroke-width="1.8"/>
+                </svg>`,
+
+            // รูป ด.ด.ด. (สามเหลี่ยมสองรูปใช้ด้านร่วม มีขีด 1 ขีด และ 2 ขีด)
+            sssSharedSide: `
+                <svg viewBox="0 0 180 140" class="w-36 sm:w-40 h-auto mx-auto">
+                    <polygon points="90,14 26,78 90,126" fill="rgba(59,130,246,0.07)" stroke="#0f172a" stroke-width="1.8"/>
+                    <polygon points="90,14 154,78 90,126" fill="rgba(16,185,129,0.07)" stroke="#0f172a" stroke-width="1.8"/>
+                    <!-- ด้านบน 1 ขีด -->
+                    <line x1="53" y1="41" x2="63" y2="51" stroke="#dc2626" stroke-width="1.8"/>
+                    <line x1="127" y1="41" x2="117" y2="51" stroke="#dc2626" stroke-width="1.8"/>
+                    <!-- ด้านล่าง 2 ขีด -->
+                    <line x1="53" y1="106" x2="61" y2="96" stroke="#2563eb" stroke-width="1.8"/>
+                    <line x1="57" y1="109" x2="65" y2="99" stroke="#2563eb" stroke-width="1.8"/>
+                    <line x1="127" y1="106" x2="119" y2="96" stroke="#2563eb" stroke-width="1.8"/>
+                    <line x1="123" y1="109" x2="115" y2="99" stroke="#2563eb" stroke-width="1.8"/>
+                </svg>`,
+
+            // รูป ม.ด.ม. (เส้นส่วนสูงร่วม + มุมยอดเท่ากัน + มุมฉากที่ฐาน)
+            asaSharedAltitude: `
+                <svg viewBox="0 0 180 140" class="w-36 sm:w-40 h-auto mx-auto">
+                    <polygon points="22,70 154,18 154,122" fill="rgba(59,130,246,0.06)" stroke="#0f172a" stroke-width="1.8"/>
+                    <line x1="22" y1="70" x2="154" y2="70" stroke="#0f172a" stroke-width="1.8"/>
+                    <!-- มุมฉาก 2 มุมที่ฐาน -->
+                    <polyline points="142,70 142,58 154,58" fill="none" stroke="#0f172a" stroke-width="1.5"/>
+                    <polyline points="142,70 142,82 154,82" fill="none" stroke="#0f172a" stroke-width="1.5"/>
+                    <!-- มุมยอดเท่ากัน -->
+                    <path d="M56,57 A36,36 0 0,1 58,70" fill="none" stroke="#dc2626" stroke-width="1.8"/>
+                    <path d="M58,70 A36,36 0 0,1 56,83" fill="none" stroke="#dc2626" stroke-width="1.8"/>
+                    <line x1="53" y1="62" x2="63" y2="60" stroke="#dc2626" stroke-width="1.6"/>
+                    <line x1="53" y1="78" x2="63" y2="80" stroke="#dc2626" stroke-width="1.6"/>
+                </svg>`,
+
+            // รูป ม.ม.ม. (มุมเท่ากัน 3 คู่ แต่ขนาดต่างกัน สรุปเท่ากันทุกประการไม่ได้)
+            aaaNotCongruent: `
+                <svg viewBox="0 0 180 140" class="w-36 sm:w-40 h-auto mx-auto">
+                    <polygon points="16,115 58,28 96,115" fill="rgba(59,130,246,0.06)" stroke="#0f172a" stroke-width="1.8"/>
+                    <polygon points="112,115 140,56 166,115" fill="rgba(245,158,11,0.08)" stroke="#0f172a" stroke-width="1.8"/>
+                    <!-- มุมบน -->
+                    <path d="M50,44 A16,16 0 0,0 65,44" fill="none" stroke="#dc2626" stroke-width="1.6"/>
+                    <path d="M132,71 A16,16 0 0,0 147,71" fill="none" stroke="#dc2626" stroke-width="1.6"/>
+                    <!-- มุมซ้ายล่าง -->
+                    <path d="M26,95 A20,20 0 0,1 35,115" fill="none" stroke="#2563eb" stroke-width="1.6"/>
+                    <path d="M121,98 A18,18 0 0,1 129,115" fill="none" stroke="#2563eb" stroke-width="1.6"/>
+                    <!-- มุมขวาล่าง -->
+                    <path d="M78,115 A18,18 0 0,1 88,97" fill="none" stroke="#16a34a" stroke-width="1.6"/>
+                    <path d="M150,115 A16,16 0 0,1 159,99" fill="none" stroke="#16a34a" stroke-width="1.6"/>
+                </svg>`,
+
+            // รูป ด.ด.ม. (มุมไม่ได้อยู่ระหว่างด้าน สรุปไม่ได้)
+            ssaNotCongruent: `
+                <svg viewBox="0 0 180 140" class="w-36 sm:w-40 h-auto mx-auto">
+                    <polygon points="20,120 56,22 156,120" fill="none" stroke="#0f172a" stroke-width="1.8"/>
+                    <polygon points="156,120 120,22 20,120" fill="none" stroke="#0f172a" stroke-width="1.8"/>
+                    <line x1="32" y1="68" x2="45" y2="73" stroke="#dc2626" stroke-width="1.8"/>
+                    <line x1="144" y1="68" x2="131" y2="73" stroke="#dc2626" stroke-width="1.8"/>
+                    <path d="M47,44 A24,24 0 0,0 71,38" fill="none" stroke="#2563eb" stroke-width="1.6"/>
+                    <path d="M105,38 A24,24 0 0,0 129,44" fill="none" stroke="#2563eb" stroke-width="1.6"/>
+                </svg>`,
+
+            // รูปหูกระต่าย (ด.ม.ด. — ด้าน 1 ขีด, ด้าน 2 ขีด และมุมตรงข้าม)
+            bowtieSAS: `
+                <svg viewBox="0 0 210 145" class="w-44 sm:w-48 h-auto mx-auto">
+                    <line x1="20" y1="74" x2="190" y2="74" stroke="#0f172a" stroke-width="1.8"/>
+                    <line x1="65" y1="16" x2="145" y2="132" stroke="#0f172a" stroke-width="1.8"/>
+                    <line x1="20" y1="74" x2="145" y2="132" stroke="#0f172a" stroke-width="1.8"/>
+                    <line x1="65" y1="16" x2="190" y2="74" stroke="#0f172a" stroke-width="1.8"/>
+                    <!-- 1 ขีด บนเส้นนอน -->
+                    <line x1="62" y1="67" x2="62" y2="81" stroke="#dc2626" stroke-width="1.8"/>
+                    <line x1="148" y1="67" x2="148" y2="81" stroke="#dc2626" stroke-width="1.8"/>
+                    <!-- 2 ขีด บนเส้นเฉียง -->
+                    <line x1="78" y1="48" x2="90" y2="41" stroke="#2563eb" stroke-width="1.8"/>
+                    <line x1="81" y1="53" x2="93" y2="46" stroke="#2563eb" stroke-width="1.8"/>
+                    <line x1="118" y1="103" x2="130" y2="96" stroke="#2563eb" stroke-width="1.8"/>
+                    <line x1="121" y1="108" x2="133" y2="101" stroke="#2563eb" stroke-width="1.8"/>
+                </svg>`,
+
+            // รูปหูกระต่ายข้อมูลไม่พอ (มีแค่ด้าน 1 คู่ + มุมตรงข้าม)
+            bowtieInsufficient: `
+                <svg viewBox="0 0 180 140" class="w-36 sm:w-40 h-auto mx-auto">
+                    <polygon points="20,18 20,122 90,70" fill="rgba(59,130,246,0.05)" stroke="#0f172a" stroke-width="1.8"/>
+                    <polygon points="160,18 160,122 90,70" fill="rgba(16,185,129,0.05)" stroke="#0f172a" stroke-width="1.8"/>
+                    <!-- ด้านข้าง 2 ขีด -->
+                    <line x1="13" y1="67" x2="27" y2="67" stroke="#2563eb" stroke-width="1.8"/>
+                    <line x1="13" y1="73" x2="27" y2="73" stroke="#2563eb" stroke-width="1.8"/>
+                    <line x1="153" y1="67" x2="167" y2="67" stroke="#2563eb" stroke-width="1.8"/>
+                    <line x1="153" y1="73" x2="167" y2="73" stroke="#2563eb" stroke-width="1.8"/>
+                    <!-- มุมตรงข้าม -->
+                    <path d="M72,57 A22,22 0 0,0 72,83" fill="none" stroke="#dc2626" stroke-width="1.6"/>
+                    <path d="M108,57 A22,22 0 0,1 108,83" fill="none" stroke="#dc2626" stroke-width="1.6"/>
+                </svg>`,
+
+            // ข้อ 21: เส้นขนาน 3 เส้น มุม 50°, x°, y°, 110°
+            q21Parallel: `
+                <div class="my-3 bg-slate-50 border border-slate-200 rounded-2xl p-3">
+                    <svg viewBox="0 0 340 190" class="w-full max-w-sm mx-auto h-auto">
+                        <!-- เส้นตัดแนวนอน -->
+                        <line x1="12" y1="104" x2="328" y2="104" stroke="#0f172a" stroke-width="1.8"/>
+                        <polygon points="12,104 20,100 20,108" fill="#0f172a"/>
+                        <polygon points="328,104 320,100 320,108" fill="#0f172a"/>
+                        <!-- เส้นขนานที่ 1 (ซ้าย) + แขนสามเหลี่ยม -->
+                        <line x1="108" y1="20" x2="48" y2="176" stroke="#0f172a" stroke-width="1.8"/>
+                        <line x1="108" y1="20" x2="164" y2="104" stroke="#0f172a" stroke-width="1.8"/>
+                        <!-- เส้นขนานที่ 2 (กลาง) -->
+                        <line x1="196" y1="20" x2="136" y2="176" stroke="#0f172a" stroke-width="1.8"/>
+                        <!-- เส้นขนานที่ 3 (ขวา) -->
+                        <line x1="286" y1="20" x2="226" y2="176" stroke="#0f172a" stroke-width="1.8"/>
+                        <!-- ลูกศรขนาน -->
+                        <polyline points="55,140 59,150 68,144" fill="none" stroke="#2563eb" stroke-width="2"/>
+                        <polyline points="143,140 147,150 156,144" fill="none" stroke="#2563eb" stroke-width="2"/>
+                        <polyline points="233,140 237,150 246,144" fill="none" stroke="#2563eb" stroke-width="2"/>
+                        <!-- มุม 50° -->
+                        <path d="M96,52 A32,32 0 0,0 126,48" fill="none" stroke="#0f172a" stroke-width="1.4"/>
+                        <text x="111" y="65" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">50°</text>
+                        <!-- มุม x° -->
+                        <path d="M138,104 A26,26 0 0,1 149,82" fill="none" stroke="#0f172a" stroke-width="1.4"/>
+                        <text x="148" y="99" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">x°</text>
+                        <!-- มุม y° -->
+                        <path d="M154,129 A27,27 0 0,0 191,104" fill="none" stroke="#dc2626" stroke-width="1.8"/>
+                        <text x="174" y="123" text-anchor="middle" font-size="15" font-weight="700" fill="#dc2626">y°</text>
+                        <!-- มุม 110° -->
+                        <path d="M244,129 A27,27 0 0,0 281,104" fill="none" stroke="#2563eb" stroke-width="1.8"/>
+                        <text x="267" y="124" text-anchor="middle" font-size="14" font-weight="700" fill="#2563eb">110°</text>
+                    </svg>
+                </div>`,
+
+            // ข้อ 22: เส้นขนาน AB // CD มีมุม 42°, y°, มุมฉาก E, มุม x°
+            q22Parallel: `
+                <div class="my-3 bg-slate-50 border border-slate-200 rounded-2xl p-3">
+                    <svg viewBox="0 0 340 180" class="w-full max-w-sm mx-auto h-auto">
+                        <!-- เส้นขนานบน AB -->
+                        <line x1="16" y1="36" x2="324" y2="36" stroke="#0f172a" stroke-width="1.8"/>
+                        <polygon points="16,36 24,32 24,40" fill="#0f172a"/>
+                        <polygon points="324,36 316,32 316,40" fill="#0f172a"/>
+                        <polyline points="265,30 274,36 265,42" fill="none" stroke="#2563eb" stroke-width="2"/>
+                        <!-- เส้นขนานล่าง CD -->
+                        <line x1="16" y1="150" x2="324" y2="150" stroke="#0f172a" stroke-width="1.8"/>
+                        <polygon points="16,150 24,146 24,154" fill="#0f172a"/>
+                        <polygon points="324,150 316,146 316,154" fill="#0f172a"/>
+                        <polyline points="265,144 274,150 265,156" fill="none" stroke="#2563eb" stroke-width="2"/>
+                        <!-- เส้นตัด AD และเส้นตั้งฉาก BE -->
+                        <line x1="82" y1="36" x2="210" y2="150" stroke="#0f172a" stroke-width="1.8"/>
+                        <line x1="205" y1="36" x2="152" y2="98" stroke="#0f172a" stroke-width="1.8"/>
+                        <!-- มุมฉากที่ E -->
+                        <polyline points="143,90 151,81 160,89" fill="none" stroke="#0f172a" stroke-width="1.5"/>
+                        <!-- จุดอักษร -->
+                        <text x="80" y="26" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">A</text>
+                        <text x="206" y="26" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">B</text>
+                        <circle cx="62" cy="150" r="2.5" fill="#0f172a"/>
+                        <text x="62" y="168" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">C</text>
+                        <text x="210" y="168" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">D</text>
+                        <text x="143" y="114" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">E</text>
+                        <!-- มุม 42° -->
+                        <path d="M120,36 A38,38 0 0,1 110,61" fill="none" stroke="#2563eb" stroke-width="1.6"/>
+                        <text x="122" y="54" font-size="13" font-weight="700" fill="#2563eb">42°</text>
+                        <!-- มุม y° -->
+                        <path d="M174,36 A31,31 0 0,0 184,60" fill="none" stroke="#0f172a" stroke-width="1.4"/>
+                        <text x="183" y="53" font-size="13" font-weight="700" fill="#0f172a">y°</text>
+                        <!-- มุม x° -->
+                        <path d="M172,150 A38,38 0 0,1 182,125" fill="none" stroke="#dc2626" stroke-width="1.8"/>
+                        <text x="182" y="144" font-size="14" font-weight="700" fill="#dc2626">x°</text>
+                    </svg>
+                </div>`,
+
+            // ข้อ 23: l1 // l2 เส้นตัด m มุมภายในข้างเดียวกัน 68° และ x°
+            q23Parallel: `
+                <div class="my-3 bg-slate-50 border border-slate-200 rounded-2xl p-3">
+                    <svg viewBox="0 0 300 185" class="w-full max-w-xs mx-auto h-auto">
+                        <line x1="20" y1="54" x2="262" y2="54" stroke="#0f172a" stroke-width="1.8"/>
+                        <polygon points="20,54 28,50 28,58" fill="#0f172a"/>
+                        <polygon points="262,54 254,50 254,58" fill="#0f172a"/>
+                        <text x="274" y="58" font-size="15" font-style="italic" font-weight="700" fill="#0f172a">l₁</text>
+
+                        <line x1="20" y1="138" x2="262" y2="138" stroke="#0f172a" stroke-width="1.8"/>
+                        <polygon points="20,138 28,134 28,142" fill="#0f172a"/>
+                        <polygon points="262,138 254,134 254,142" fill="#0f172a"/>
+                        <text x="274" y="142" font-size="15" font-style="italic" font-weight="700" fill="#0f172a">l₂</text>
+
+                        <!-- เส้นตัด m -->
+                        <line x1="184" y1="18" x2="108" y2="176" stroke="#0f172a" stroke-width="1.8"/>
+                        <text x="192" y="22" font-size="15" font-weight="700" fill="#0f172a">m</text>
+
+                        <!-- มุม 68° -->
+                        <path d="M126,54 A40,40 0 0,0 148,90" fill="none" stroke="#2563eb" stroke-width="1.8"/>
+                        <text x="135" y="75" font-size="14" font-weight="700" fill="#2563eb">68°</text>
+
+                        <!-- มุม x° -->
+                        <path d="M88,138 A38,38 0 0,1 143,104" fill="none" stroke="#dc2626" stroke-width="1.8"/>
+                        <text x="106" y="128" font-size="15" font-weight="700" fill="#dc2626">x°</text>
+                    </svg>
+                </div>`,
+
+            // ข้อ 24 ตัวเลือก 1: 108° + 72° = 180°
+            q24c1: `
+                <svg viewBox="0 0 180 130" class="w-36 sm:w-40 h-auto mx-auto">
+                    <line x1="14" y1="34" x2="166" y2="34" stroke="#0f172a" stroke-width="1.7"/>
+                    <line x1="14" y1="98" x2="166" y2="98" stroke="#0f172a" stroke-width="1.7"/>
+                    <line x1="66" y1="10" x2="112" y2="122" stroke="#0f172a" stroke-width="1.7"/>
+                    <path d="M50,34 A26,26 0 0,0 86,58" fill="none" stroke="#2563eb" stroke-width="1.5"/>
+                    <text x="64" y="51" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">108°</text>
+                    <path d="M74,98 A26,26 0 0,1 92,74" fill="none" stroke="#2563eb" stroke-width="1.5"/>
+                    <text x="87" y="92" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">72°</text>
+                </svg>`,
+
+            // ข้อ 24 ตัวเลือก 2: 70° + 120° = 190°
+            q24c2: `
+                <svg viewBox="0 0 180 130" class="w-36 sm:w-40 h-auto mx-auto">
+                    <line x1="14" y1="42" x2="166" y2="24" stroke="#0f172a" stroke-width="1.7"/>
+                    <line x1="14" y1="98" x2="166" y2="98" stroke="#0f172a" stroke-width="1.7"/>
+                    <line x1="66" y1="10" x2="128" y2="122" stroke="#0f172a" stroke-width="1.7"/>
+                    <path d="M108,31 A24,24 0 0,1 92,57" fill="none" stroke="#2563eb" stroke-width="1.5"/>
+                    <text x="98" y="49" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">70°</text>
+                    <path d="M102,75 A24,24 0 0,1 140,98" fill="none" stroke="#2563eb" stroke-width="1.5"/>
+                    <text x="122" y="92" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">120°</text>
+                </svg>`,
+
+            // ข้อ 24 ตัวเลือก 3: 100° + 60° = 160°
+            q24c3: `
+                <svg viewBox="0 0 180 130" class="w-36 sm:w-40 h-auto mx-auto">
+                    <line x1="16" y1="30" x2="166" y2="48" stroke="#0f172a" stroke-width="1.7"/>
+                    <line x1="16" y1="104" x2="166" y2="82" stroke="#0f172a" stroke-width="1.7"/>
+                    <line x1="104" y1="10" x2="66" y2="122" stroke="#0f172a" stroke-width="1.7"/>
+                    <path d="M118,42 A24,24 0 0,1 87,63" fill="none" stroke="#2563eb" stroke-width="1.5"/>
+                    <text x="105" y="56" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">100°</text>
+                    <path d="M84,72 A24,24 0 0,1 102,91" fill="none" stroke="#2563eb" stroke-width="1.5"/>
+                    <text x="91" y="88" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">60°</text>
+                </svg>`,
+
+            // ข้อ 24 ตัวเลือก 4: 110° + 92° = 202°
+            q24c4: `
+                <svg viewBox="0 0 180 130" class="w-36 sm:w-40 h-auto mx-auto">
+                    <line x1="12" y1="54" x2="168" y2="54" stroke="#0f172a" stroke-width="1.7"/>
+                    <line x1="78" y1="12" x2="40" y2="118" stroke="#0f172a" stroke-width="1.7"/>
+                    <line x1="136" y1="12" x2="140" y2="118" stroke="#0f172a" stroke-width="1.7"/>
+                    <path d="M54,78 A24,24 0 0,0 87,54" fill="none" stroke="#2563eb" stroke-width="1.5"/>
+                    <text x="72" y="72" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">110°</text>
+                    <path d="M114,54 A24,24 0 0,0 138,78" fill="none" stroke="#2563eb" stroke-width="1.5"/>
+                    <text x="125" y="72" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">92°</text>
+                </svg>`,
+
+            // ตอนที่ 2 ข้อ 2: สี่เหลี่ยม ABCD มีเส้นทแยงมุม AC
+            part2Q2: `
+                <div class="my-3 bg-slate-50 border border-slate-200 rounded-2xl p-3">
+                    <svg viewBox="0 0 320 175" class="w-full max-w-xs mx-auto h-auto">
+                        <polygon points="58,28 286,28 254,152 26,152" fill="rgba(16,185,129,0.05)" stroke="#0f172a" stroke-width="1.8"/>
+                        <line x1="58" y1="28" x2="254" y2="152" stroke="#0f172a" stroke-width="1.8"/>
+                        <!-- มุม BAC (1 ขีด) -->
+                        <path d="M92,28 A34,34 0 0,1 87,46" fill="none" stroke="#dc2626" stroke-width="1.8"/>
+                        <line x1="86" y1="36" x2="96" y2="39" stroke="#dc2626" stroke-width="1.6"/>
+                        <!-- มุม DCA (1 ขีด) -->
+                        <path d="M220,152 A34,34 0 0,1 225,134" fill="none" stroke="#dc2626" stroke-width="1.8"/>
+                        <line x1="216" y1="141" x2="226" y2="144" stroke="#dc2626" stroke-width="1.6"/>
+                        <!-- มุม CAD (2 ขีด) -->
+                        <path d="M84,45 A32,32 0 0,1 50,59" fill="none" stroke="#2563eb" stroke-width="1.8"/>
+                        <line x1="65" y1="53" x2="69" y2="63" stroke="#2563eb" stroke-width="1.6"/>
+                        <line x1="70" y1="51" x2="74" y2="61" stroke="#2563eb" stroke-width="1.6"/>
+                        <!-- มุม ACB (2 ขีด) -->
+                        <path d="M228,135 A32,32 0 0,1 262,121" fill="none" stroke="#2563eb" stroke-width="1.8"/>
+                        <line x1="238" y1="119" x2="242" y2="129" stroke="#2563eb" stroke-width="1.6"/>
+                        <line x1="243" y1="117" x2="247" y2="127" stroke="#2563eb" stroke-width="1.6"/>
+                        <!-- ตัวอักษร -->
+                        <text x="45" y="28" font-size="15" font-weight="700" fill="#0f172a">A</text>
+                        <text x="294" y="30" font-size="15" font-weight="700" fill="#0f172a">B</text>
+                        <text x="262" y="158" font-size="15" font-weight="700" fill="#0f172a">C</text>
+                        <text x="12" y="158" font-size="15" font-weight="700" fill="#0f172a">D</text>
+                    </svg>
+                </div>`,
+
+            // ตอนที่ 2 ข้อ 3: เส้นขนาน PQ // RS เส้นตัด TU ตัดที่จุด V และ W
+            part2Q3: `
+                <div class="my-3 bg-slate-50 border border-slate-200 rounded-2xl p-3">
+                    <svg viewBox="0 0 340 190" class="w-full max-w-sm mx-auto h-auto">
+                        <!-- เส้น PQ -->
+                        <line x1="20" y1="56" x2="320" y2="56" stroke="#0f172a" stroke-width="1.8"/>
+                        <polygon points="20,56 28,52 28,60" fill="#0f172a"/>
+                        <polygon points="320,56 312,52 312,60" fill="#0f172a"/>
+                        <polyline points="118,50 127,56 118,62" fill="none" stroke="#2563eb" stroke-width="2"/>
+                        <!-- เส้น RS -->
+                        <line x1="20" y1="140" x2="320" y2="140" stroke="#0f172a" stroke-width="1.8"/>
+                        <polygon points="20,140 28,136 28,144" fill="#0f172a"/>
+                        <polygon points="320,140 312,136 312,144" fill="#0f172a"/>
+                        <polyline points="212,134 221,140 212,146" fill="none" stroke="#2563eb" stroke-width="2"/>
+                        <!-- เส้นตัด TU -->
+                        <line x1="256" y1="14" x2="86" y2="180" stroke="#0f172a" stroke-width="1.8"/>
+                        <polygon points="256,14 247,17 253,23" fill="#0f172a"/>
+                        <polygon points="86,180 95,177 89,171" fill="#0f172a"/>
+                        <!-- จุดต่างๆ -->
+                        <circle cx="58" cy="56" r="3" fill="#0f172a"/>
+                        <text x="58" y="45" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">P</text>
+                        <circle cx="213" cy="56" r="3.5" fill="#dc2626"/>
+                        <text x="200" y="46" text-anchor="middle" font-size="14" font-weight="700" fill="#dc2626">V</text>
+                        <circle cx="290" cy="56" r="3" fill="#0f172a"/>
+                        <text x="290" y="45" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">Q</text>
+
+                        <circle cx="52" cy="140" r="3" fill="#0f172a"/>
+                        <text x="52" y="160" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">R</text>
+                        <circle cx="127" cy="140" r="3.5" fill="#dc2626"/>
+                        <text x="142" y="158" text-anchor="middle" font-size="14" font-weight="700" fill="#dc2626">W</text>
+                        <circle cx="282" cy="140" r="3" fill="#0f172a"/>
+                        <text x="282" y="160" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">S</text>
+
+                        <circle cx="236" cy="34" r="3" fill="#0f172a"/>
+                        <text x="223" y="29" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">T</text>
+                        <circle cx="106" cy="161" r="3" fill="#0f172a"/>
+                        <text x="120" y="176" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">U</text>
+                    </svg>
+                </div>`
+        };
+
+        /* =========================================================================
+           3. ข้อมูลข้อสอบตอนที่ 1 (24 ข้อ ข้อละ 1 คะแนน = 24 คะแนน)
+           ========================================================================= */
+        const part1Questions = [
+            {
+                id: 1,
+                question: "แผนภาพจุดแสดงน้ำหนัก (กิโลกรัม) ของนักเรียนชั้น ม.2/1 ของโรงเรียนแห่งหนึ่งดังนี้ นักเรียนที่หนักกี่กิโลกรัม มีจำนวนน้อยที่สุด",
+                media: createDotPlotQ1(),
+                options: ["38 กิโลกรัม", "40 กิโลกรัม", "44 กิโลกรัม", "46 กิโลกรัม"],
+                answer: 3
+            },
+            {
+                id: 2,
+                question: "แผนภาพต้น-ใบ แสดงผลการชั่งน้ำหนักนักเรียนจำนวน 35 คน ดังตาราง นักเรียนที่มีน้ำหนักอย่างน้อย 40 กิโลกรัม มีกี่คน",
+                media: `
+                    <div class="my-3 overflow-x-auto">
+                        <table class="w-full max-w-md mx-auto text-sm border border-slate-300 rounded-xl overflow-hidden bg-white">
+                            <thead class="bg-slate-100 text-slate-700 font-heading">
+                                <tr>
+                                    <th class="py-2 px-4 border-b border-r border-slate-300 w-20 text-center">ต้น</th>
+                                    <th class="py-2 px-4 border-b border-slate-300 text-left">ใบ (หน่วย: กิโลกรัม)</th>
+                                </tr>
+                            </thead>
+                            <tbody class="font-mono text-slate-800">
+                                <tr>
+                                    <td class="py-2 px-4 border-b border-r border-slate-200 text-center font-bold bg-slate-50">3</td>
+                                    <td class="py-2 px-4 border-b border-slate-200 tracking-widest">7 8 8 8 9 9</td>
+                                </tr>
+                                <tr>
+                                    <td class="py-2 px-4 border-b border-r border-slate-200 text-center font-bold bg-slate-50">4</td>
+                                    <td class="py-2 px-4 border-b border-slate-200 tracking-widest">0 0 1 1 2 2 3 3 4 4 5 5 5 6 6 7 7</td>
+                                </tr>
+                                <tr>
+                                    <td class="py-2 px-4 border-r border-slate-200 text-center font-bold bg-slate-50">5</td>
+                                    <td class="py-2 px-4 tracking-widest">0 0 0 1 1 1 2 2 3 4 4 5</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>`,
+                options: ["28 คน", "29 คน", "30 คน", "31 คน"],
+                answer: 1
+            },
+            {
+                id: 3,
+                question: "แผนภาพต้น-ใบ แสดงน้ำหนักโดยใช้หน่วยชั่งเป็นขีด (100 กรัม) ของทุเรียนแต่ละผลที่แม่ค้าขายได้เมื่อวันที่ 20 ธันวาคม 2568 ทุเรียนที่แม่ค้าขายได้มีน้ำหนักอยู่ในช่วงใดมากที่สุด",
+                media: `
+                    <div class="my-3 overflow-x-auto">
+                        <table class="w-full max-w-sm mx-auto text-sm border border-slate-300 rounded-xl overflow-hidden bg-white">
+                            <thead class="bg-slate-100 text-slate-700 font-heading">
+                                <tr>
+                                    <th class="py-2 px-4 border-b border-r border-slate-300 w-20 text-center">ต้น</th>
+                                    <th class="py-2 px-4 border-b border-slate-300 text-left">ใบ (หน่วย: ขีด)</th>
+                                </tr>
+                            </thead>
+                            <tbody class="font-mono text-slate-800">
+                                <tr><td class="py-1.5 px-4 border-b border-r text-center font-bold bg-slate-50">1</td><td class="py-1.5 px-4 border-b tracking-widest">4 7 9</td></tr>
+                                <tr><td class="py-1.5 px-4 border-b border-r text-center font-bold bg-slate-50">2</td><td class="py-1.5 px-4 border-b tracking-widest">0 1 2 5 8 9 9</td></tr>
+                                <tr><td class="py-1.5 px-4 border-b border-r text-center font-bold bg-slate-50">3</td><td class="py-1.5 px-4 border-b tracking-widest">0 2 3 4 4</td></tr>
+                                <tr><td class="py-1.5 px-4 border-r text-center font-bold bg-slate-50">4</td><td class="py-1.5 px-4 tracking-widest">0 1 4</td></tr>
+                            </tbody>
+                        </table>
+                    </div>`,
+                options: ["10–19 ขีด", "20–29 ขีด", "30–39 ขีด", "40–49 ขีด"],
+                answer: 1
+            },
+            {
+                id: 4,
+                question: "ตารางแจกแจงความถี่ต่อไปนี้แสดงผลการชั่งน้ำหนักเป็นกิโลกรัมของนักเรียนจำนวน 50 คน มีนักเรียนกี่คนที่มีน้ำหนักอยู่ในช่วง 41–64 กิโลกรัม",
+                media: `
+                    <div class="my-3 overflow-x-auto">
+                        <table class="w-full max-w-sm mx-auto text-sm border border-slate-300 rounded-xl overflow-hidden bg-white text-center">
+                            <thead class="bg-slate-100 text-slate-700 font-heading">
+                                <tr>
+                                    <th class="py-2 px-4 border-b border-r border-slate-300">น้ำหนัก (กก.)</th>
+                                    <th class="py-2 px-4 border-b border-slate-300">จำนวนนักเรียน (คน)</th>
+                                </tr>
+                            </thead>
+                            <tbody class="text-slate-800">
+                                <tr><td class="py-1.5 border-b border-r">33–40</td><td class="py-1.5 border-b">13</td></tr>
+                                <tr><td class="py-1.5 border-b border-r">41–48</td><td class="py-1.5 border-b">16</td></tr>
+                                <tr><td class="py-1.5 border-b border-r">49–56</td><td class="py-1.5 border-b">9</td></tr>
+                                <tr><td class="py-1.5 border-b border-r">57–64</td><td class="py-1.5 border-b">7</td></tr>
+                                <tr><td class="py-1.5 border-b border-r">65–72</td><td class="py-1.5 border-b">5</td></tr>
+                                <tr class="bg-slate-50 font-bold"><td class="py-2 border-r">รวม</td><td class="py-2">50</td></tr>
+                            </tbody>
+                        </table>
+                    </div>`,
+                options: ["30 คน", "32 คน", "34 คน", "35 คน"],
+                answer: 1
+            },
+            {
+                id: 5,
+                question: "ตารางแจกแจงความถี่แสดงผลการสอบวิชาคณิตศาสตร์ของนักเรียน 80 คน ซึ่งมีคะแนนเต็ม 120 คะแนน จำนวนนักเรียนที่สอบได้คะแนนต่ำกว่า 61 คะแนนคิดเป็นร้อยละเท่าไร",
+                media: `
+                    <div class="my-3 overflow-x-auto">
+                        <table class="w-full max-w-sm mx-auto text-sm border border-slate-300 rounded-xl overflow-hidden bg-white text-center">
+                            <thead class="bg-slate-100 text-slate-700 font-heading">
+                                <tr>
+                                    <th class="py-2 px-4 border-b border-r border-slate-300">คะแนน</th>
+                                    <th class="py-2 px-4 border-b border-slate-300">จำนวนนักเรียน (คน)</th>
+                                </tr>
+                            </thead>
+                            <tbody class="text-slate-800">
+                                <tr><td class="py-1.5 border-b border-r">31–45</td><td class="py-1.5 border-b">8</td></tr>
+                                <tr><td class="py-1.5 border-b border-r">46–60</td><td class="py-1.5 border-b">17</td></tr>
+                                <tr><td class="py-1.5 border-b border-r">61–75</td><td class="py-1.5 border-b">10</td></tr>
+                                <tr><td class="py-1.5 border-b border-r">76–90</td><td class="py-1.5 border-b">25</td></tr>
+                                <tr><td class="py-1.5 border-b border-r">91–105</td><td class="py-1.5 border-b">15</td></tr>
+                                <tr><td class="py-1.5 border-b border-r">ตั้งแต่ 106 ขึ้นไป</td><td class="py-1.5 border-b">5</td></tr>
+                                <tr class="bg-slate-50 font-bold"><td class="py-2 border-r">รวม</td><td class="py-2">80</td></tr>
+                            </tbody>
+                        </table>
+                    </div>`,
+                options: ["25", "30", "31.25", "35.50"],
+                answer: 2
+            },
+            {
+                id: 6,
+                question: "อายุ (ปี) ของผู้มาใช้บริการห้องสมุดประชาชนแห่งหนึ่งเป็นดังนี้ ผู้มาใช้บริการห้องสมุดที่อายุมากที่สุดต่างจากผู้มาใช้บริการห้องสมุดที่อายุน้อยที่สุดเท่าใด",
+                media: `
+                    <div class="my-3 bg-slate-50 border border-slate-200 rounded-2xl p-4 font-mono text-sm sm:text-base text-center leading-8 text-slate-800">
+                        <div>18 &nbsp; 32 &nbsp; 40 &nbsp; 35 &nbsp; 15 &nbsp; 12 &nbsp; 16 &nbsp; 27 &nbsp; 10 &nbsp; 17</div>
+                        <div>25 &nbsp; 14 &nbsp; 20 &nbsp; 16 &nbsp; 12 &nbsp; 25 &nbsp; 8 &nbsp; 9 &nbsp; 37 &nbsp; 24</div>
+                        <div>13 &nbsp; 16 &nbsp; 15 &nbsp; 10 &nbsp; 50 &nbsp; 17 &nbsp; 12 &nbsp; 40 &nbsp; 45 &nbsp; 29</div>
+                        <div>15 &nbsp; 15 &nbsp; 32 &nbsp; 13 &nbsp; 19 &nbsp; 22 &nbsp; 27 &nbsp; 17 &nbsp; 55 &nbsp; 30</div>
+                    </div>`,
+                options: ["45", "46", "47", "48"],
+                answer: 2
+            },
+            {
+                id: 7,
+                question: "ฮิสโทแกรมแสดงข้อมูลน้ำหนักของนักเรียนชั้นมัธยมศึกษาปีที่ 2 ของโรงเรียนแห่งหนึ่งดังนี้ นักเรียนที่มีน้ำหนักน้อยกว่า 60 กิโลกรัม มีกี่คน",
+                media: createHistogramQ7(),
+                options: ["20 คน", "21 คน", "22 คน", "23 คน"],
+                answer: 2
+            },
+            {
+                id: 8,
+                question: "ค่าเฉลี่ยของข้อมูล 20, 30, 40, 50, 60, 70, 80, 90 ตรงกับข้อใด",
+                options: ["55", "60", "65", "70"],
+                answer: 0
+            },
+            {
+                id: 9,
+                question: "ค่าเฉลี่ยของข้อมูล 18, 20, 30, 15, 20, 35, 50, 14 ตรงกับข้อใด",
+                options: ["24.50", "24.75", "25", "25.25"],
+                answer: 3
+            },
+            {
+                id: 10,
+                question: "มัธยฐานของข้อมูล 10, 18, 17, 20, 21, 9, 11 ตรงกับข้อใด",
+                options: ["11", "17", "18", "20"],
+                answer: 1
+            },
+            {
+                id: 11,
+                question: "มัธยฐานของข้อมูล 55, 35, 45, 25, 65, 95, 85, 75 ตรงกับข้อใด",
+                options: ["50", "55", "60", "65"],
+                answer: 2
+            },
+            {
+                id: 12,
+                question: "ฐานนิยมของข้อมูล 18, 20, 30, 14, 20, 35, 50, 14, 15, 16 ตรงกับข้อใด",
+                options: ["50", "35", "14 และ 20", "ไม่มีฐานนิยม"],
+                answer: 2
+            },
+            {
+                id: 13,
+                question: "ฐานนิยมของข้อมูล 20, 30, 40, 50, 60, 70, 80, 90, 100, 110 ตรงกับข้อใด",
+                options: ["50 และ 60", "100", "110", "ไม่มีฐานนิยม"],
+                answer: 3
+            },
+            {
+                id: 14,
+                question: "รูปสามเหลี่ยมคู่ใดเท่ากันทุกประการ โดยมีความสัมพันธ์แบบ ด้าน-มุม-ด้าน (ด.ม.ด.)",
+                isSvgChoices: true,
+                options: [
+                    geoSVGs.sasRightOverlap,
+                    geoSVGs.sssSharedSide,
+                    geoSVGs.asaSharedAltitude,
+                    geoSVGs.aaaNotCongruent
+                ],
+                answer: 0
+            },
+            {
+                id: 15,
+                question: "รูปสามเหลี่ยมคู่ใดเท่ากันทุกประการ โดยมีความสัมพันธ์แบบ ด้าน-ด้าน-ด้าน (ด.ด.ด.)",
+                isSvgChoices: true,
+                options: [
+                    geoSVGs.sasRightOverlap,
+                    geoSVGs.sssSharedSide,
+                    geoSVGs.asaSharedAltitude,
+                    geoSVGs.aaaNotCongruent
+                ],
+                answer: 1
+            },
+            {
+                id: 16,
+                question: "รูปสามเหลี่ยมคู่ใดเท่ากันทุกประการ โดยมีความสัมพันธ์แบบ มุม-ด้าน-มุม (ม.ด.ม.)",
+                isSvgChoices: true,
+                options: [
+                    geoSVGs.sasRightOverlap,
+                    geoSVGs.sssSharedSide,
+                    geoSVGs.asaSharedAltitude,
+                    geoSVGs.ssaNotCongruent
+                ],
+                answer: 2
+            },
+            {
+                id: 17,
+                question: "รูปสามเหลี่ยมคู่ที่กำหนดให้ต่อไปนี้เท่ากันทุกประการ โดยมีความสัมพันธ์แบบใด",
+                media: `<div class="my-3 bg-slate-50 border border-slate-200 rounded-2xl p-3">${geoSVGs.bowtieSAS}</div>`,
+                options: ["ด้าน-มุม-ด้าน", "มุม-ด้าน-มุม", "มุม-มุม-มุม", "ด้าน-ด้าน-ด้าน"],
+                answer: 0
+            },
+            {
+                id: 18,
+                question: "รูปสามเหลี่ยมคู่ที่กำหนดให้ต่อไปนี้เท่ากันทุกประการ โดยมีความสัมพันธ์แบบใด",
+                media: `<div class="my-3 bg-slate-50 border border-slate-200 rounded-2xl p-3">${geoSVGs.sssSharedSide}</div>`,
+                options: ["ด้าน-มุม-ด้าน", "มุม-ด้าน-มุม", "มุม-มุม-มุม", "ด้าน-ด้าน-ด้าน"],
+                answer: 3
+            },
+            {
+                id: 19,
+                question: "รูปสามเหลี่ยมคู่ที่กำหนดให้ต่อไปนี้เท่ากันทุกประการ โดยมีความสัมพันธ์แบบใด",
+                media: `<div class="my-3 bg-slate-50 border border-slate-200 rounded-2xl p-3">${geoSVGs.asaSharedAltitude}</div>`,
+                options: ["ด้าน-มุม-ด้าน", "มุม-ด้าน-มุม", "มุม-มุม-มุม", "ด้าน-ด้าน-ด้าน"],
+                answer: 1
+            },
+            {
+                id: 20,
+                question: "รูปสามเหลี่ยมคู่ใดสามารถสรุปได้ว่าเท่ากันทุกประการ",
+                isSvgChoices: true,
+                options: [
+                    geoSVGs.aaaNotCongruent,
+                    geoSVGs.ssaNotCongruent,
+                    geoSVGs.bowtieInsufficient,
+                    geoSVGs.sasRightOverlap
+                ],
+                answer: 3
+            },
+            {
+                id: 21,
+                question: "จากภาพที่กำหนดให้ มุม y มีขนาดเท่ากับข้อใด",
+                media: geoSVGs.q21Parallel,
+                options: ["50°", "80°", "110°", "180°"],
+                answer: 2
+            },
+            {
+                id: 22,
+                question: "จากภาพที่กำหนดให้ (AB // CD) มุม x มีขนาดเท่ากับข้อใด",
+                media: geoSVGs.q22Parallel,
+                options: ["180°", "138°", "90°", "42°"],
+                answer: 3
+            },
+            {
+                id: 23,
+                question: "กำหนดให้ l₁ // l₂ และเส้นตรง m เป็นเส้นตัดดังรูป ค่าของ x ตรงกับข้อใด",
+                media: geoSVGs.q23Parallel,
+                options: ["68°", "112°", "135°", "180°"],
+                answer: 1
+            },
+            {
+                id: 24,
+                question: "ข้อใดสามารถสรุปได้ว่าเส้นตรงหนึ่งคู่ขนานกัน",
+                isSvgChoices: true,
+                options: [geoSVGs.q24c1, geoSVGs.q24c2, geoSVGs.q24c3, geoSVGs.q24c4],
+                answer: 0
+            }
+        ];
+
+        /* =========================================================================
+           4. ฟังก์ชันช่วยจัดการข้อความ ตัวเลข และการแจ้งเตือน (Utilities)
+           ========================================================================= */
+
+        // จัดรูปแบบตัวเลขคะแนน (เช่น 28 หรือ 28.5)
+        function formatScore(num) {
+            return Number.isInteger(num) ? String(num) : Number(num.toFixed(2)).toString();
+        }
+
+        // แปลงข้อความตัวเลขที่นักเรียนกรอก (รองรับลูกน้ำและช่องว่าง)
+        function normalizeNum(str) {
+            const cleaned = String(str).replace(/,/g, "").trim();
+            if (cleaned === "" || isNaN(Number(cleaned))) return NaN;
+            return Number(cleaned);
+        }
+
+        // แปลงข้อความให้ปลอดภัยสำหรับแสดงผล HTML
+        function escapeHTML(str) {
+            return String(str)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;");
+        }
+
+        // แสดงแถบแจ้งเตือนชั่วคราว (Toast) แทน alert()
+        let toastTimer = null;
+        function showToast(message, type = "info") {
+            const box = document.getElementById("toastBox");
+            const styles = {
+                success: "bg-emerald-600 text-white border-emerald-700",
+                error: "bg-rose-600 text-white border-rose-700",
+                info: "bg-slate-800 text-white border-slate-900"
+            };
+            box.className = `fixed bottom-5 right-5 z-50 max-w-sm px-4 py-3 rounded-2xl shadow-xl border text-sm font-medium ${styles[type] || styles.info}`;
+            box.textContent = message;
+            box.classList.remove("hidden");
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => box.classList.add("hidden"), 3500);
+        }
+
+        // อ่านและบันทึก Web App URL ของ Google Apps Script
+        function getSavedScriptUrl() {
+            const saved = localStorage.getItem("k22102_google_script_url_v2");
+            if (saved && saved.trim().startsWith("https://script.google.com/macros/s/")) {
+                return saved.trim();
+            }
+            return DEFAULT_GOOGLE_SCRIPT_URL.trim();
+        }
+
+        function updateIntroSheetStatus() {
+            const box = document.getElementById("introSheetStatus");
+            if (box) box.classList.add("hidden");
+        }
+
+        /* =========================================================================
+           5. การสร้างข้อสอบและสารบัญข้อสอบ (Render Exam & Navigator)
+           ========================================================================= */
+        function renderExam() {
+            // 1) สร้างข้อสอบตอนที่ 1 (24 ข้อ)
+            const p1 = document.getElementById("part1Container");
+            p1.innerHTML = part1Questions.map((q) => {
+                const gridCols = q.isSvgChoices ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-1 sm:grid-cols-2";
+                const choicesHTML = q.options.map((opt, idx) => `
+                    <label class="choice-card block cursor-pointer select-none">
+                        <input type="radio" name="q${q.id}" value="${idx}" class="sr-only" onchange="updateProgress()">
+                        <div class="choice-box h-full rounded-2xl border-2 border-slate-200 bg-white hover:border-blue-300 hover:bg-slate-50/70 p-3.5 transition flex ${q.isSvgChoices ? 'flex-col items-center gap-2' : 'items-center gap-3'}">
+                            <span class="choice-badge w-7 h-7 rounded-full border border-slate-300 bg-slate-50 text-slate-700 font-heading font-bold text-xs flex items-center justify-center shrink-0">
+                                ${idx + 1}
+                            </span>
+                            <div class="${q.isSvgChoices ? 'w-full flex justify-center' : 'text-sm sm:text-base text-slate-800 font-medium'}">
+                                ${opt}
+                            </div>
+                        </div>
+                    </label>
+                `).join("");
+
+                return `
+                    <article id="card-q${q.id}" class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-sm scroll-mt-24 space-y-4">
+                        <div class="flex items-start gap-3">
+                            <span class="w-9 h-9 rounded-xl bg-blue-100 text-blue-800 font-heading font-bold text-sm flex items-center justify-center shrink-0">
+                                ${q.id}
+                            </span>
+                            <div class="flex-1 min-w-0">
+                                <p class="text-slate-900 font-medium text-base leading-relaxed">
+                                    ${q.question}
+                                    <span class="text-xs text-blue-600 font-semibold ml-1">(1 คะแนน)</span>
+                                </p>
+                                ${q.media || ""}
+                            </div>
+                        </div>
+                        <div class="grid ${gridCols} gap-3 pt-1">
+                            ${choicesHTML}
+                        </div>
+                    </article>
+                `;
+            }).join("");
+
+            // 2) สร้างข้อสอบตอนที่ 2 (3 ข้อใหญ่ ข้อละ 2 คะแนน รวม 6 คะแนน)
+            const p2 = document.getElementById("part2Container");
+            const reasonOptions = `
+                <option value="">-- เลือกเหตุผล --</option>
+                <option value="กำหนดให้">กำหนดให้</option>
+                <option value="ด้านร่วม">ด้านร่วม</option>
+                <option value="มุมร่วม">มุมร่วม</option>
+                <option value="มุมแย้ง">มุมแย้ง</option>
+                <option value="มุมตรงข้าม">มุมตรงข้าม</option>
+                <option value="ความสัมพันธ์แบบ ด้าน-มุม-ด้าน (ด.ม.ด.)">ความสัมพันธ์แบบ ด้าน-มุม-ด้าน (ด.ม.ด.)</option>
+                <option value="ความสัมพันธ์แบบ มุม-ด้าน-มุม (ม.ด.ม.)">ความสัมพันธ์แบบ มุม-ด้าน-มุม (ม.ด.ม.)</option>
+                <option value="ความสัมพันธ์แบบ ด้าน-ด้าน-ด้าน (ด.ด.ด.)">ความสัมพันธ์แบบ ด้าน-ด้าน-ด้าน (ด.ด.ด.)</option>
+            `;
+
+            const angleOptions = `
+                <option value="">-- เลือกมุม --</option>
+                <option value="SWV">SŴV (หรือ VŴS)</option>
+                <option value="RWV">RŴV (หรือ VŴR)</option>
+                <option value="RWU">RŴU (หรือ UŴR)</option>
+                <option value="SWU">SŴU (หรือ UŴS)</option>
+                <option value="PVT">PV̂T (หรือ TV̂P)</option>
+                <option value="QVT">QV̂T (หรือ TV̂Q)</option>
+            `;
+
+            p2.innerHTML = `
+                <!-- ตอนที่ 2 ข้อ 1 (2 คะแนน: ข้อย่อยละ 0.5 คะแนน) -->
+                <article id="card-p2q1" class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-sm scroll-mt-24 space-y-4">
+                    <div class="flex items-start gap-3">
+                        <span class="px-3 py-1 rounded-xl bg-emerald-100 text-emerald-800 font-heading font-bold text-sm shrink-0">
+                            ตอนที่ 2 ข้อ 1
+                        </span>
+                        <div class="flex-1 min-w-0">
+                            <p class="text-slate-900 font-medium text-base leading-relaxed">
+                                แผนภาพต้น-ใบ แทนความสูงของนักเรียนกลุ่มหนึ่งซึ่งมี 25 คน มีหน่วยเป็นเซนติเมตรดังนี้ จงหาค่าต่อไปนี้ <span class="text-xs text-emerald-700 font-semibold">(2 คะแนน)</span>
+                            </p>
+                            <div class="my-3 overflow-x-auto">
+                                <table class="w-full max-w-md mx-auto text-sm border border-slate-300 rounded-xl overflow-hidden bg-white">
+                                    <thead class="bg-emerald-50 text-emerald-900 font-heading">
+                                        <tr>
+                                            <th class="py-2 px-4 border-b border-r border-slate-300 w-24 text-center">ต้น</th>
+                                            <th class="py-2 px-4 border-b border-slate-300 text-left">ใบ (หน่วย: เซนติเมตร)</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="font-mono text-slate-800">
+                                        <tr><td class="py-1.5 px-4 border-b border-r text-center font-bold bg-slate-50">14</td><td class="py-1.5 px-4 border-b tracking-widest">2 5 8</td></tr>
+                                        <tr><td class="py-1.5 px-4 border-b border-r text-center font-bold bg-slate-50">15</td><td class="py-1.5 px-4 border-b tracking-widest">0 4 5 6 9</td></tr>
+                                        <tr><td class="py-1.5 px-4 border-b border-r text-center font-bold bg-slate-50">16</td><td class="py-1.5 px-4 border-b tracking-widest">1 2 4 6 8 8 9</td></tr>
+                                        <tr><td class="py-1.5 px-4 border-b border-r text-center font-bold bg-slate-50">17</td><td class="py-1.5 px-4 border-b tracking-widest">3 4 7 7 8 9</td></tr>
+                                        <tr><td class="py-1.5 px-4 border-r text-center font-bold bg-slate-50">18</td><td class="py-1.5 px-4 tracking-widest">0 0 1 2</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-50 border border-slate-200 rounded-2xl p-4">
+                        <div class="space-y-1.5">
+                            <label for="p2_1_1" class="block text-sm font-semibold text-slate-800">1.1 ผลรวมของข้อมูลทั้งหมด (ซม.)</label>
+                            <input type="text" inputmode="decimal" id="p2_1_1" oninput="updateProgress()" placeholder="กรอกตัวเลข เช่น 4000"
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        </div>
+                        <div class="space-y-1.5">
+                            <label for="p2_1_2" class="block text-sm font-semibold text-slate-800">1.2 ค่าเฉลี่ยเลขคณิตของข้อมูลชุดนี้ (ซม.)</label>
+                            <input type="text" inputmode="decimal" id="p2_1_2" oninput="updateProgress()" placeholder="ทศนิยม 2 ตำแหน่ง เช่น 165.00"
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        </div>
+                        <div class="space-y-1.5">
+                            <label for="p2_1_3" class="block text-sm font-semibold text-slate-800">1.3 มัธยฐานของข้อมูลชุดนี้ (ซม.)</label>
+                            <input type="text" inputmode="decimal" id="p2_1_3" oninput="updateProgress()" placeholder="กรอกตัวเลข เช่น 166"
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        </div>
+                        <div class="space-y-1.5">
+                            <label for="p2_1_4" class="block text-sm font-semibold text-slate-800">1.4 ฐานนิยมของข้อมูลชุดนี้</label>
+                            <select id="p2_1_4" onchange="updateProgress()"
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                <option value="">-- เลือกคำตอบ --</option>
+                                <option value="168">168</option>
+                                <option value="177">177</option>
+                                <option value="180">180</option>
+                                <option value="168 และ 177">168 และ 177</option>
+                                <option value="ไม่มีฐานนิยม">ไม่มีฐานนิยม (มีค่าซ้ำสูงสุดมากกว่า 2 ค่า)</option>
+                            </select>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- ตอนที่ 2 ข้อ 2 (2 คะแนน: ข้อละ 0.5 คะแนน) -->
+                <article id="card-p2q2" class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-sm scroll-mt-24 space-y-4">
+                    <div class="flex items-start gap-3">
+                        <span class="px-3 py-1 rounded-xl bg-emerald-100 text-emerald-800 font-heading font-bold text-sm shrink-0">
+                            ตอนที่ 2 ข้อ 2
+                        </span>
+                        <div class="flex-1 min-w-0">
+                            <p class="text-slate-900 font-medium text-base leading-relaxed">
+                                กำหนดให้ ABCD มี AC เป็นเส้นทแยงมุม, BÂC = DĈA และ AĈB = CÂD จงเลือกเหตุผลเติมลงในช่องว่างเพื่อพิสูจน์ว่า △ABC ≅ △CDA <span class="text-xs text-emerald-700 font-semibold">(2 คะแนน)</span>
+                            </p>
+                            ${geoSVGs.part2Q2}
+                        </div>
+                    </div>
+
+                    <div class="space-y-3 bg-slate-50 border border-slate-200 rounded-2xl p-4">
+                        <p class="font-heading font-semibold text-sm text-slate-700">พิสูจน์:</p>
+                        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+                            <span class="sm:col-span-5 text-sm font-semibold text-slate-800">1. &nbsp; BÂC = DĈA</span>
+                            <select id="p2_2_1" onchange="updateProgress()" class="sm:col-span-7 px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                ${reasonOptions}
+                            </select>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+                            <span class="sm:col-span-5 text-sm font-semibold text-slate-800">2. &nbsp; AC = CA</span>
+                            <select id="p2_2_2" onchange="updateProgress()" class="sm:col-span-7 px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                ${reasonOptions}
+                            </select>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+                            <span class="sm:col-span-5 text-sm font-semibold text-slate-800">3. &nbsp; AĈB = CÂD</span>
+                            <select id="p2_2_3" onchange="updateProgress()" class="sm:col-span-7 px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                ${reasonOptions}
+                            </select>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+                            <span class="sm:col-span-5 text-sm font-semibold text-slate-800">4. &nbsp; △ABC ≅ △CDA</span>
+                            <select id="p2_2_4" onchange="updateProgress()" class="sm:col-span-7 px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                ${reasonOptions}
+                            </select>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- ตอนที่ 2 ข้อ 3 (2 คะแนน: คู่ละ 0.5 คะแนน รวม 4 คู่) -->
+                <article id="card-p2q3" class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-sm scroll-mt-24 space-y-4">
+                    <div class="flex items-start gap-3">
+                        <span class="px-3 py-1 rounded-xl bg-emerald-100 text-emerald-800 font-heading font-bold text-sm shrink-0">
+                            ตอนที่ 2 ข้อ 3
+                        </span>
+                        <div class="flex-1 min-w-0">
+                            <p class="text-slate-900 font-medium text-base leading-relaxed">
+                                กำหนดให้ PQ // RS และ TU ตัด PQ และ RS ที่จุด V และจุด W ตามลำดับ จงระบุคู่มุมต่อไปนี้ให้ถูกต้อง <span class="text-xs text-emerald-700 font-semibold">(2 คะแนน)</span>
+                            </p>
+                            ${geoSVGs.part2Q3}
+                        </div>
+                    </div>
+
+                    <!-- 3.1 มุมภายในที่มีขนาดเท่ากัน -->
+                    <div class="bg-blue-50/50 border border-blue-100 rounded-2xl p-4 space-y-3">
+                        <p class="font-heading font-semibold text-sm text-blue-900">3.1 มุมภายในที่มีขนาดเท่ากัน ได้แก่</p>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div class="flex items-center gap-2 bg-white p-3 rounded-xl border border-slate-200">
+                                <span class="text-sm font-semibold text-slate-800 shrink-0">มุม PV̂W เท่ากับ</span>
+                                <select id="p2_3_1a" onchange="updateProgress()" class="flex-1 px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    ${angleOptions}
+                                </select>
+                            </div>
+                            <div class="flex items-center gap-2 bg-white p-3 rounded-xl border border-slate-200">
+                                <span class="text-sm font-semibold text-slate-800 shrink-0">มุม QV̂W เท่ากับ</span>
+                                <select id="p2_3_1b" onchange="updateProgress()" class="flex-1 px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    ${angleOptions}
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 3.2 มุมภายนอกที่มีขนาดเท่ากัน -->
+                    <div class="bg-emerald-50/50 border border-emerald-100 rounded-2xl p-4 space-y-3">
+                        <p class="font-heading font-semibold text-sm text-emerald-900">3.2 มุมภายนอกที่มีขนาดเท่ากัน ได้แก่</p>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div class="flex items-center gap-2 bg-white p-3 rounded-xl border border-slate-200">
+                                <span class="text-sm font-semibold text-slate-800 shrink-0">มุม PV̂T เท่ากับ</span>
+                                <select id="p2_3_2a" onchange="updateProgress()" class="flex-1 px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                    ${angleOptions}
+                                </select>
+                            </div>
+                            <div class="flex items-center gap-2 bg-white p-3 rounded-xl border border-slate-200">
+                                <span class="text-sm font-semibold text-slate-800 shrink-0">มุม QV̂T เท่ากับ</span>
+                                <select id="p2_3_2b" onchange="updateProgress()" class="flex-1 px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                    ${angleOptions}
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+            `;
+
+            buildNavigator();
+        }
+
+        // สร้างปุ่มสารบัญข้อสอบ 27 ปุ่ม (ตอนที่ 1: 1-24, ตอนที่ 2: อ.1-อ.3)
+        function buildNavigator() {
+            const nav = document.getElementById("questionNavigator");
+            let html = "";
+            part1Questions.forEach((q) => {
+                html += `<button type="button" id="nav-q${q.id}" onclick="scrollToCard('card-q${q.id}')"
+                    class="w-8 h-8 rounded-lg text-xs font-heading font-semibold border border-slate-200 bg-slate-100 text-slate-600 hover:border-blue-400 transition">
+                    ${q.id}
+                </button>`;
+            });
+            [1, 2, 3].forEach((n) => {
+                html += `<button type="button" id="nav-p2q${n}" onclick="scrollToCard('card-p2q${n}')"
+                    class="px-2 h-8 rounded-lg text-xs font-heading font-semibold border border-slate-200 bg-slate-100 text-slate-600 hover:border-emerald-400 transition">
+                    อ.${n}
+                </button>`;
+            });
+            nav.innerHTML = html;
+        }
+
+        function scrollToCard(cardId) {
+            const el = document.getElementById(cardId);
+            if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+
+        // ตรวจสอบว่าตอนที่ 2 แต่ละข้อทำครบหรือยัง
+        function isPart2Complete(qNum) {
+            if (qNum === 1) {
+                return ["p2_1_1", "p2_1_2", "p2_1_3", "p2_1_4"].every(id => document.getElementById(id).value.trim() !== "");
+            }
+            if (qNum === 2) {
+                return ["p2_2_1", "p2_2_2", "p2_2_3", "p2_2_4"].every(id => document.getElementById(id).value.trim() !== "");
+            }
+            if (qNum === 3) {
+                return ["p2_3_1a", "p2_3_1b", "p2_3_2a", "p2_3_2b"].every(id => document.getElementById(id).value.trim() !== "");
+            }
+            return false;
+        }
+
+        // อัปเดตความคืบหน้าและสีปุ่มสารบัญ
+        function updateProgress() {
+            let done = 0;
+            part1Questions.forEach((q) => {
+                const answered = document.querySelector(`input[name="q${q.id}"]:checked`) !== null;
+                const btn = document.getElementById(`nav-q${q.id}`);
+                if (answered) {
+                    done++;
+                    btn.className = "w-8 h-8 rounded-lg text-xs font-heading font-semibold border border-blue-600 bg-blue-600 text-white transition";
+                } else {
+                    btn.className = "w-8 h-8 rounded-lg text-xs font-heading font-semibold border border-slate-200 bg-slate-100 text-slate-600 hover:border-blue-400 transition";
+                }
+            });
+
+            [1, 2, 3].forEach((n) => {
+                const ok = isPart2Complete(n);
+                const btn = document.getElementById(`nav-p2q${n}`);
+                if (ok) {
+                    done++;
+                    btn.className = "px-2 h-8 rounded-lg text-xs font-heading font-semibold border border-emerald-600 bg-emerald-600 text-white transition";
+                } else {
+                    btn.className = "px-2 h-8 rounded-lg text-xs font-heading font-semibold border border-slate-200 bg-slate-100 text-slate-600 hover:border-emerald-400 transition";
+                }
+            });
+
+            const pct = Math.round((done / 27) * 100);
+            document.getElementById("progressCountText").textContent = `${done} / 27 ข้อ`;
+            document.getElementById("progressBarFill").style.width = `${pct}%`;
+        }
+
+        /* =========================================================================
+           6. เริ่มสอบ, ตัวจับเวลา และการส่งข้อสอบ (Exam Lifecycle)
+           ========================================================================= */
+        function startExam(event) {
+            event.preventDefault();
+            const name = document.getElementById("studentName").value.trim();
+            const className = document.getElementById("studentClass").value;
+            const number = document.getElementById("studentNumber").value.trim();
+
+            if (!name || !className || !number) {
+                showToast("กรุณากรอกชื่อ ชั้น และเลขที่ให้ครบถ้วน", "error");
+                return;
+            }
+
+            examState.student = { name, className, number };
+            examState.startTime = Date.now();
+            examState.remainingSeconds = EXAM_DURATION_SECONDS;
+            examState.submitted = false;
+            examState.isExamActive = true;
+            examState.switchCount = 0;
+            examState.switchLogs = [];
+            examState.isAwayFromExam = false;
+            examState.pendingWarningReturn = false;
+            examState.pendingTerminatedModal = false;
+            examState.lastSwitchTimestamp = 0;
+            examState.submitReason = "normal";
+
+            document.getElementById("displayStudentName").textContent = name;
+            document.getElementById("displayStudentMeta").textContent = `ชั้น ${className} • เลขที่ ${number}`;
+
+            document.getElementById("introSection").classList.add("hidden");
+            document.getElementById("examSection").classList.remove("hidden");
+            document.getElementById("timerBadge").classList.remove("hidden");
+            document.getElementById("timerBadge").classList.add("inline-flex");
+            document.getElementById("antiCheatBadge").classList.remove("hidden");
+            document.getElementById("antiCheatBadge").classList.add("inline-flex");
+            updateAntiCheatBadge();
+
+            startTimer();
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+
+        function startTimer() {
+            clearInterval(examState.timerInterval);
+            updateTimerUI();
+            examState.timerInterval = setInterval(() => {
+                examState.remainingSeconds--;
+                updateTimerUI();
+                if (examState.remainingSeconds <= 0) {
+                    clearInterval(examState.timerInterval);
+                    showToast("หมดเวลาทำแบบทดสอบ ระบบกำลังส่งคำตอบอัตโนมัติ", "info");
+                    gradeAndSubmitExam("timeout");
+                }
+            }, 1000);
+        }
+
+        function updateTimerUI() {
+            const m = Math.floor(Math.max(0, examState.remainingSeconds) / 60);
+            const s = Math.max(0, examState.remainingSeconds) % 60;
+            const text = `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+            document.getElementById("timerText").textContent = text;
+
+            const badge = document.getElementById("timerBadge");
+            if (examState.remainingSeconds <= 300) {
+                badge.classList.remove("bg-amber-50", "border-amber-200", "text-amber-800");
+                badge.classList.add("bg-rose-50", "border-rose-300", "text-rose-700");
+            } else {
+                badge.classList.remove("bg-rose-50", "border-rose-300", "text-rose-700");
+                badge.classList.add("bg-amber-50", "border-amber-200", "text-amber-800");
+            }
+        }
+
+        function openSubmitConfirmModal() {
+            const missingP1 = part1Questions.filter(q => !document.querySelector(`input[name="q${q.id}"]:checked`)).map(q => q.id);
+            const missingP2 = [1, 2, 3].filter(n => !isPart2Complete(n)).map(n => `ตอนที่ 2 ข้อ ${n}`);
+            const warnEl = document.getElementById("unansweredWarning");
+            const msgEl = document.getElementById("submitConfirmMsg");
+
+            msgEl.textContent = `ผู้เข้าสอบ: ${examState.student.name} (${examState.student.className} เลขที่ ${examState.student.number}) ต้องการส่งคำตอบและตรวจคะแนนเลยหรือไม่?`;
+
+            if (missingP1.length > 0 || missingP2.length > 0) {
+                const parts = [];
+                if (missingP1.length > 0) parts.push(`ตอนที่ 1 ข้อที่ยังไม่ได้ตอบ: ${missingP1.join(", ")}`);
+                if (missingP2.length > 0) parts.push(`ตอนที่ 2 ที่ยังไม่ครบ: ${missingP2.join(", ")}`);
+                warnEl.innerHTML = `<strong>หมายเหตุ:</strong> คุณยังตอบไม่ครบทุกข้อ<br>${parts.join("<br>")}`;
+                warnEl.classList.remove("hidden");
+            } else {
+                warnEl.classList.add("hidden");
+            }
+
+            document.getElementById("submitConfirmModal").classList.remove("hidden");
+        }
+
+        function closeSubmitConfirmModal() {
+            document.getElementById("submitConfirmModal").classList.add("hidden");
+        }
+
+        function confirmSubmitExam() {
+            closeSubmitConfirmModal();
+            gradeAndSubmitExam("normal");
+        }
+
+        /* =========================================================================
+           6.5 ระบบป้องกันการสลับหน้าจอ / สลับแอป (Anti-Cheat Monitor)
+           ========================================================================= */
+        function initAntiCheatListeners() {
+            // ตรวจจับการสลับแท็บ, พับหน้าจอ, สลับแอปบนมือถือ หรือล็อกหน้าจอ
+            document.addEventListener("visibilitychange", () => {
+                if (document.hidden) {
+                    recordLeaveAttempt("สลับแท็บหรือออกจากแอป");
+                } else {
+                    handleReturnToExam();
+                }
+            });
+
+            // ตรวจจับการเปลี่ยนหน้าต่างบนคอมพิวเตอร์หรือโหมดแบ่งหน้าจอ
+            window.addEventListener("blur", () => {
+                if (!examState.isExamActive || examState.submitted) return;
+                setTimeout(() => {
+                    if (examState.isExamActive && !examState.submitted && !document.hasFocus()) {
+                        recordLeaveAttempt("เปลี่ยนหน้าต่างหรือสลับแอป");
+                    }
+                }, 180);
+            });
+
+            // ตรวจจับเมื่อนักเรียนกลับเข้ามาที่หน้าสอบ
+            window.addEventListener("focus", () => {
+                handleReturnToExam();
+            });
+        }
+
+        function recordLeaveAttempt(reason) {
+            if (!examState.isExamActive || examState.submitted) return;
+            if (examState.isAwayFromExam) return;
+
+            const now = Date.now();
+            if (now - examState.lastSwitchTimestamp < 1200) return;
+
+            examState.isAwayFromExam = true;
+            examState.lastSwitchTimestamp = now;
+            examState.switchCount += 1;
+
+            const timeStr = new Date().toLocaleTimeString("th-TH", {
+                hour: "2-digit",
+                minute: "2-digit",
+                second: "2-digit"
+            });
+            examState.switchLogs.push({
+                count: examState.switchCount,
+                time: timeStr,
+                reason: reason
+            });
+
+            updateAntiCheatBadge();
+
+            // หากสลับหน้าจอเกิน 2 ครั้ง (ครั้งที่ 3) ให้สิ้นสุดการสอบและส่งคะแนนพร้อมพฤติกรรมทันที
+            if (examState.switchCount > MAX_ALLOWED_SWITCHES) {
+                examState.pendingWarningReturn = false;
+                examState.pendingTerminatedModal = true;
+                closeSubmitConfirmModal();
+                gradeAndSubmitExam("switch_limit");
+
+                // หากหน้าต่างยังมองเห็นอยู่ (เช่น เปิด 2 จอ) ให้แสดงหน้าต่างแจ้งสิ้นสุดการสอบทันที
+                if (!document.hidden) {
+                    examState.isAwayFromExam = false;
+                    examState.pendingTerminatedModal = false;
+                    showAntiCheatModal(true);
+                }
+            } else {
+                // ยังไม่เกิน 2 ครั้ง: รอแจ้งเตือนทันทีที่เปิดกลับมาหน้าสอบ
+                examState.pendingWarningReturn = true;
+            }
+        }
+
+        function handleReturnToExam() {
+            if (examState.pendingTerminatedModal) {
+                examState.isAwayFromExam = false;
+                examState.pendingTerminatedModal = false;
+                showAntiCheatModal(true);
+                return;
+            }
+
+            if (examState.isExamActive && !examState.submitted && examState.pendingWarningReturn) {
+                examState.isAwayFromExam = false;
+                examState.pendingWarningReturn = false;
+                showAntiCheatModal(false);
+            } else {
+                examState.isAwayFromExam = false;
+            }
+        }
+
+        function updateAntiCheatBadge() {
+            const badge = document.getElementById("antiCheatBadge");
+            const text = document.getElementById("antiCheatBadgeText");
+            if (!badge || !text) return;
+
+            const count = examState.switchCount;
+            text.textContent = `สลับหน้าจอ: ${count}/${MAX_ALLOWED_SWITCHES}`;
+
+            badge.classList.remove(
+                "bg-slate-100", "border-slate-200", "text-slate-700",
+                "bg-amber-50", "border-amber-300", "text-amber-800",
+                "bg-rose-100", "border-rose-300", "text-rose-700"
+            );
+
+            if (count === 0) {
+                badge.classList.add("bg-slate-100", "border-slate-200", "text-slate-700");
+            } else if (count === 1) {
+                badge.classList.add("bg-amber-50", "border-amber-300", "text-amber-800");
+            } else {
+                badge.classList.add("bg-rose-100", "border-rose-300", "text-rose-700");
+            }
+        }
+
+        function showAntiCheatModal(isTerminated) {
+            const modal = document.getElementById("antiCheatModal");
+            const header = document.getElementById("antiCheatModalHeader");
+            const title = document.getElementById("antiCheatModalTitle");
+            const subtitle = document.getElementById("antiCheatModalSubtitle");
+            const banner = document.getElementById("antiCheatCountBanner");
+            const msg = document.getElementById("antiCheatModalMessage");
+            const logBox = document.getElementById("antiCheatLogBox");
+            const btn = document.getElementById("antiCheatAckBtn");
+
+            const logsHTML = examState.switchLogs.map(log =>
+                `<div class="flex items-center justify-between gap-2">
+                    <span class="font-semibold text-slate-700">ครั้งที่ ${log.count}: ${escapeHTML(log.reason)}</span>
+                    <span class="font-mono text-slate-500">${escapeHTML(log.time)} น.</span>
+                </div>`
+            ).join("");
+            logBox.innerHTML = `<p class="font-semibold text-slate-700 mb-1">บันทึกประวัติการออกจากหน้าสอบ:</p>${logsHTML}`;
+
+            if (isTerminated) {
+                header.className = "bg-gradient-to-r from-rose-600 to-red-700 text-white px-6 py-4 flex items-center gap-3";
+                title.textContent = "สิ้นสุดการสอบอัตโนมัติ!";
+                subtitle.className = "text-rose-100 text-xs";
+                subtitle.textContent = "คุณสลับหน้าจอหรือออกจากแอปเกินกำหนด";
+                banner.className = "rounded-2xl p-3.5 text-center border bg-rose-50 border-rose-200 text-rose-800 font-heading font-bold text-sm";
+                banner.textContent = `ตรวจพบการสลับหน้าจอครั้งที่ ${examState.switchCount} (เกินกำหนด ${MAX_ALLOWED_SWITCHES} ครั้ง)`;
+                msg.innerHTML = `ระบบได้<strong>ยุติการทำแบบทดสอบของคุณทันที</strong> และดำเนินการตรวจคำตอบพร้อม<strong>ส่งคะแนนสอบและบันทึกพฤติกรรมให้ครูผู้สอนเรียบร้อยแล้ว</strong>`;
+                btn.className = "w-full py-3 px-5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-heading font-bold text-sm shadow-sm transition";
+                btn.textContent = "รับทราบและดูผลคะแนน";
+            } else {
+                const remain = MAX_ALLOWED_SWITCHES - examState.switchCount;
+                const isLastWarning = remain <= 0;
+
+                header.className = isLastWarning
+                    ? "bg-gradient-to-r from-orange-600 to-rose-600 text-white px-6 py-4 flex items-center gap-3"
+                    : "bg-gradient-to-r from-amber-500 to-orange-500 text-white px-6 py-4 flex items-center gap-3";
+                title.textContent = isLastWarning ? "คำเตือนครั้งสุดท้าย!" : "แจ้งเตือนการสลับหน้าจอ";
+                subtitle.className = "text-amber-100 text-xs";
+                subtitle.textContent = "ระบบตรวจพบการออกจากหน้าแบบทดสอบ";
+                banner.className = isLastWarning
+                    ? "rounded-2xl p-3.5 text-center border bg-rose-50 border-rose-200 text-rose-800 font-heading font-bold text-sm"
+                    : "rounded-2xl p-3.5 text-center border bg-amber-50 border-amber-200 text-amber-900 font-heading font-bold text-sm";
+                banner.textContent = `สลับหน้าจอแล้ว ${examState.switchCount} / ${MAX_ALLOWED_SWITCHES} ครั้ง`;
+
+                if (isLastWarning) {
+                    msg.innerHTML = `คุณสลับหน้าจอครบ <strong>${MAX_ALLOWED_SWITCHES} ครั้งแล้ว</strong> กรุณาอยู่ในหน้าข้อสอบจนกว่าจะส่งคำตอบ <span class="text-rose-700 font-semibold">หากสลับหน้าจอหรือออกจากแอปอีกครั้ง ระบบจะสิ้นสุดการสอบและส่งคะแนนพร้อมพฤติกรรมให้ครูผู้สอนทันที!</span>`;
+                } else {
+                    msg.innerHTML = `กรุณาอย่าสลับแท็บ เปลี่ยนหน้าต่าง หรือเปิดแอปอื่นขณะทำข้อสอบ (เหลือสิทธิ์เตือนอีก <strong>${remain} ครั้ง</strong>) หากสลับเกิน ${MAX_ALLOWED_SWITCHES} ครั้ง ระบบจะสิ้นสุดการสอบและส่งคะแนนพร้อมบันทึกพฤติกรรมให้ครูทันที`;
+                }
+
+                btn.className = "w-full py-3 px-5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-heading font-bold text-sm shadow-sm transition";
+                btn.textContent = "รับทราบและกลับไปทำข้อสอบ";
+            }
+
+            modal.classList.remove("hidden");
+        }
+
+        function closeAntiCheatModal() {
+            document.getElementById("antiCheatModal").classList.add("hidden");
+        }
+
+        function buildBehaviorSummary(reason) {
+            const count = examState.switchCount;
+            const logTimes = examState.switchLogs.map(l => `${l.time} (${l.reason})`).join(", ");
+
+            if (reason === "switch_limit") {
+                return {
+                    statusText: `สิ้นสุดสอบอัตโนมัติ (สลับหน้าจอ ${count} ครั้ง เกินกำหนด ${MAX_ALLOWED_SWITCHES} ครั้ง)`,
+                    shortTag: `สิ้นสุดสอบอัตโนมัติ - สลับหน้าจอ ${count} ครั้ง [${logTimes}]`,
+                    level: "danger"
+                };
+            }
+            if (count > 0) {
+                const suffix = reason === "timeout" ? " • หมดเวลาสอบ" : "";
+                return {
+                    statusText: `มีการสลับหน้าจอ ${count} ครั้ง${suffix}`,
+                    shortTag: `สลับหน้าจอ ${count} ครั้ง [${logTimes}]${suffix}`,
+                    level: "warning"
+                };
+            }
+            return {
+                statusText: reason === "timeout" ? "ปกติ (ไม่มีการสลับหน้าจอ • ส่งอัตโนมัติเมื่อหมดเวลา)" : "ปกติ (ไม่มีการสลับหน้าจอ)",
+                shortTag: reason === "timeout" ? "ปกติ (สลับหน้าจอ 0 ครั้ง • หมดเวลา)" : "ปกติ (สลับหน้าจอ 0 ครั้ง)",
+                level: "normal"
+            };
+        }
+
+        /* =========================================================================
+           7. ตรวจคะแนนอัตโนมัติและส่งข้อมูลไป Google Sheet
+           ========================================================================= */
+        function gradeAndSubmitExam(reason = "normal") {
+            if (examState.submitted) return;
+            examState.submitted = true;
+            examState.isExamActive = false;
+            examState.submitReason = reason;
+            clearInterval(examState.timerInterval);
+            closeSubmitConfirmModal();
+
+            const usedSec = Math.max(1, Math.round((Date.now() - examState.startTime) / 1000));
+            const usedM = Math.floor(usedSec / 60);
+            const usedS = usedSec % 60;
+            const timeUsedStr = `${String(usedM).padStart(2, "0")}:${String(usedS).padStart(2, "0")}`;
+
+            // 1) ตรวจตอนที่ 1 (24 ข้อ ข้อละ 1 คะแนน = 24 คะแนน)
+            let part1Correct = 0;
+            const answersCompact = [];
+            const part1Review = [];
+
+            part1Questions.forEach((q) => {
+                const selectedEl = document.querySelector(`input[name="q${q.id}"]:checked`);
+                const userVal = selectedEl ? Number(selectedEl.value) : null;
+                const isCorrect = userVal === q.answer;
+                if (isCorrect) part1Correct++;
+
+                answersCompact.push(`Q${q.id}:${userVal !== null ? userVal + 1 : "-"}${isCorrect ? "✓" : "✗"}`);
+                part1Review.push({
+                    questionObj: q,
+                    userVal,
+                    correctVal: q.answer,
+                    isCorrect
+                });
+            });
+            const part1Score = part1Correct * 1;
+
+            const angleLabelMap = {
+                SWV: "SŴV (หรือ VŴS)",
+                RWV: "RŴV (หรือ VŴR)",
+                RWU: "RŴU (หรือ UŴR)",
+                SWU: "SŴU (หรือ UŴS)",
+                PVT: "PV̂T (หรือ TV̂P)",
+                QVT: "QV̂T (หรือ TV̂Q)"
+            };
+
+            // 2) ตรวจตอนที่ 2 (3 ข้อใหญ่ ข้อละ 2 คะแนน รวม 6 คะแนน / ข้อย่อยละ 0.5 คะแนน)
+            const part2Checks = [
+                // ตอนที่ 2 ข้อ 1 (2 คะแนน)
+                { id: "p2_1_1", label: "ข้อ 1.1 ผลรวมของข้อมูลทั้งหมด", expectedText: "4,148 เซนติเมตร", pts: 0.5, check: (v) => v !== "" && normalizeNum(v) === 4148 },
+                { id: "p2_1_2", label: "ข้อ 1.2 ค่าเฉลี่ยเลขคณิตของข้อมูลชุดนี้", expectedText: "165.92 เซนติเมตร", pts: 0.5, check: (v) => v !== "" && Math.abs(normalizeNum(v) - 165.92) < 0.011 },
+                { id: "p2_1_3", label: "ข้อ 1.3 มัธยฐานของข้อมูลชุดนี้", expectedText: "168 เซนติเมตร", pts: 0.5, check: (v) => v !== "" && normalizeNum(v) === 168 },
+                { id: "p2_1_4", label: "ข้อ 1.4 ฐานนิยมของข้อมูลชุดนี้", expectedText: "ไม่มีฐานนิยม", pts: 0.5, check: (v) => v === "ไม่มีฐานนิยม" },
+                // ตอนที่ 2 ข้อ 2 (2 คะแนน)
+                { id: "p2_2_1", label: "ข้อ 2 (1) เหตุผลที่ BÂC = DĈA", expectedText: "กำหนดให้", pts: 0.5, check: (v) => v === "กำหนดให้" },
+                { id: "p2_2_2", label: "ข้อ 2 (2) เหตุผลที่ AC = CA", expectedText: "ด้านร่วม", pts: 0.5, check: (v) => v === "ด้านร่วม" },
+                { id: "p2_2_3", label: "ข้อ 2 (3) เหตุผลที่ AĈB = CÂD", expectedText: "กำหนดให้", pts: 0.5, check: (v) => v === "กำหนดให้" },
+                { id: "p2_2_4", label: "ข้อ 2 (4) เหตุผลที่ △ABC ≅ △CDA", expectedText: "ความสัมพันธ์แบบ มุม-ด้าน-มุม (ม.ด.ม.)", pts: 0.5, check: (v) => v === "ความสัมพันธ์แบบ มุม-ด้าน-มุม (ม.ด.ม.)" },
+                // ตอนที่ 2 ข้อ 3 (2 คะแนน: 3.1 มุมภายในที่เท่ากัน, 3.2 มุมภายนอกที่เท่ากัน)
+                { id: "p2_3_1a", label: "ข้อ 3.1 มุมภายในที่เท่ากับ มุม PV̂W", expectedText: "SŴV (หรือ VŴS)", isAngle: true, pts: 0.5, check: (v) => v === "SWV" },
+                { id: "p2_3_1b", label: "ข้อ 3.1 มุมภายในที่เท่ากับ มุม QV̂W", expectedText: "RŴV (หรือ VŴR)", isAngle: true, pts: 0.5, check: (v) => v === "RWV" },
+                { id: "p2_3_2a", label: "ข้อ 3.2 มุมภายนอกที่เท่ากับ มุม PV̂T", expectedText: "SŴU (หรือ UŴS)", isAngle: true, pts: 0.5, check: (v) => v === "SWU" },
+                { id: "p2_3_2b", label: "ข้อ 3.2 มุมภายนอกที่เท่ากับ มุม QV̂T", expectedText: "RŴU (หรือ UŴR)", isAngle: true, pts: 0.5, check: (v) => v === "RWU" }
+            ];
+
+            let part2ScoreRaw = 0;
+            let part2CorrectCount = 0;
+            const part2Review = [];
+
+            part2Checks.forEach((item) => {
+                const userVal = document.getElementById(item.id).value.trim();
+                const ok = item.check(userVal);
+                if (ok) {
+                    part2ScoreRaw += item.pts;
+                    part2CorrectCount++;
+                }
+                answersCompact.push(`${item.id}:${userVal || "-"}${ok ? "✓" : "✗"}`);
+                part2Review.push({
+                    label: item.label,
+                    userDisplay: userVal ? (item.isAngle ? (angleLabelMap[userVal] || userVal) : userVal) : "",
+                    expectedText: item.expectedText,
+                    pts: item.pts,
+                    isCorrect: ok
+                });
+            });
+
+            const part2Score = Number(part2ScoreRaw.toFixed(2));
+            const totalScore = Number((part1Score + part2Score).toFixed(2));
+
+            // บันทึกข้อมูลเฉลยไว้ในสถานะ และล็อกไว้จนกว่าจะกรอกรหัสผ่าน K4644
+            examState.reviewUnlocked = false;
+            examState.lastReviewData = {
+                part1: part1Review,
+                part2: part2Review,
+                part1Score,
+                part2Score
+            };
+            document.getElementById("reviewSection").classList.add("hidden");
+            document.getElementById("toggleReviewBtnText").textContent = "ดูเฉลยคำตอบ (ใส่รหัสผ่าน)";
+
+            // อัปเดตหน้าสรุปผลสอบ
+            document.getElementById("resStudentSummary").textContent =
+                `${examState.student.name} • ชั้น ${examState.student.className} • เลขที่ ${examState.student.number}`;
+            document.getElementById("resTotalScore").textContent = formatScore(totalScore);
+            document.getElementById("resPart1Score").textContent = `${formatScore(part1Score)} / 24`;
+            document.getElementById("resPart1Detail").textContent = `ถูก ${part1Correct} / 24 ข้อ`;
+            document.getElementById("resPart2Score").textContent = `${formatScore(part2Score)} / 6`;
+            document.getElementById("resPart2Detail").textContent = `ถูก ${part2CorrectCount} / 12 ข้อย่อย`;
+            document.getElementById("resTimeUsed").textContent = timeUsedStr;
+
+            const pct = (totalScore / 30) * 100;
+            const gradeBadge = document.getElementById("resGradeBadge");
+            if (pct >= 80) {
+                gradeBadge.className = "inline-block mt-3 px-4 py-1.5 rounded-full text-sm font-semibold bg-emerald-100 text-emerald-800";
+                gradeBadge.textContent = `ยอดเยี่ยม! (${pct.toFixed(1)}%)`;
+            } else if (pct >= 60) {
+                gradeBadge.className = "inline-block mt-3 px-4 py-1.5 rounded-full text-sm font-semibold bg-blue-100 text-blue-800";
+                gradeBadge.textContent = `ดีมาก (${pct.toFixed(1)}%)`;
+            } else if (pct >= 50) {
+                gradeBadge.className = "inline-block mt-3 px-4 py-1.5 rounded-full text-sm font-semibold bg-amber-100 text-amber-800";
+                gradeBadge.textContent = `ผ่านเกณฑ์ (${pct.toFixed(1)}%)`;
+            } else {
+                gradeBadge.className = "inline-block mt-3 px-4 py-1.5 rounded-full text-sm font-semibold bg-rose-100 text-rose-800";
+                gradeBadge.textContent = `ควรทบทวนเพิ่มเติม (${pct.toFixed(1)}%)`;
+            }
+
+            // สลับหน้าจอไปยังหน้าสรุปผล
+            document.getElementById("examSection").classList.add("hidden");
+            document.getElementById("timerBadge").classList.add("hidden");
+            document.getElementById("timerBadge").classList.remove("inline-flex");
+            document.getElementById("antiCheatBadge").classList.add("hidden");
+            document.getElementById("antiCheatBadge").classList.remove("inline-flex");
+            document.getElementById("resultSection").classList.remove("hidden");
+            window.scrollTo({ top: 0, behavior: "smooth" });
+
+            // สรุปและแสดงข้อมูลพฤติกรรมการสอบ
+            const behavior = buildBehaviorSummary(reason);
+            const behBox = document.getElementById("resBehaviorBox");
+            const behIcon = document.getElementById("resBehaviorIcon");
+            const behTitle = document.getElementById("resBehaviorTitle");
+            const behDetail = document.getElementById("resBehaviorDetail");
+
+            if (behavior.level === "danger") {
+                behBox.className = "rounded-2xl p-4 border flex items-start gap-3 bg-rose-50 border-rose-200 text-rose-900";
+                behIcon.innerHTML = `<svg class="w-5 h-5 text-rose-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>`;
+                behTitle.textContent = `พฤติกรรมการสอบ: ${behavior.statusText}`;
+                behDetail.textContent = `เวลาที่ตรวจพบ: ${examState.switchLogs.map(l => `ครั้งที่ ${l.count} เวลา ${l.time} น.`).join(" • ")}`;
+            } else if (behavior.level === "warning") {
+                behBox.className = "rounded-2xl p-4 border flex items-start gap-3 bg-amber-50 border-amber-200 text-amber-900";
+                behIcon.innerHTML = `<svg class="w-5 h-5 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>`;
+                behTitle.textContent = `พฤติกรรมการสอบ: ${behavior.statusText}`;
+                behDetail.textContent = `เวลาที่ตรวจพบ: ${examState.switchLogs.map(l => `ครั้งที่ ${l.count} เวลา ${l.time} น.`).join(" • ")}`;
+            } else {
+                behBox.className = "rounded-2xl p-4 border flex items-start gap-3 bg-emerald-50 border-emerald-200 text-emerald-900";
+                behIcon.innerHTML = `<svg class="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>`;
+                behTitle.textContent = `พฤติกรรมการสอบ: ${behavior.statusText}`;
+                behDetail.textContent = "ผู้เข้าสอบทำแบบทดสอบอยู่ภายในหน้าจอสอบตลอดเวลา";
+            }
+
+            // เตรียมข้อมูลและส่งไปยัง Google Sheet (แนบพฤติกรรมไว้ทั้งในฟิลด์เฉพาะและส่วนต้นของ answersSummary เพื่อแสดงในชีตเดิมได้ทันที)
+            const payload = {
+                spreadsheetId: TARGET_SPREADSHEET_ID,
+                name: examState.student.name,
+                className: examState.student.className,
+                number: examState.student.number,
+                part1Correct: `${part1Correct}/24`,
+                part1Score: part1Score,
+                part2Score: part2Score,
+                totalScore: totalScore,
+                timeUsed: timeUsedStr,
+                behaviorStatus: behavior.statusText,
+                switchCount: examState.switchCount,
+                answersSummary: `[พฤติกรรม: ${behavior.shortTag}] ${answersCompact.join(" | ")}`
+            };
+
+            examState.lastPayload = payload;
+            sendScoreToGoogleSheet(payload);
+        }
+
+        // ส่งคะแนนไปยัง Google Apps Script Web App พร้อมตรวจสอบผลตอบกลับจริง
+        async function sendScoreToGoogleSheet(payload) {
+            const url = getSavedScriptUrl();
+            const box = document.getElementById("sheetSyncBox");
+            const icon = document.getElementById("sheetSyncIcon");
+            const title = document.getElementById("sheetSyncTitle");
+            const msg = document.getElementById("sheetSyncMessage");
+            const retryBtn = document.getElementById("retrySyncBtn");
+
+            retryBtn.classList.add("hidden");
+
+            if (!url) {
+                box.className = "rounded-2xl p-4 border flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-amber-50 border-amber-200 text-amber-900";
+                icon.innerHTML = `<svg class="w-5 h-5 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>`;
+                title.textContent = "ไม่สามารถเชื่อมต่อระบบบันทึกคะแนนได้";
+                msg.textContent = "กรุณาแจ้งครูผู้สอน หรือกดดาวน์โหลดไฟล์ผลสอบ (CSV) เก็บไว้เป็นหลักฐาน";
+                return;
+            }
+
+            // สถานะกำลังส่ง
+            box.className = "rounded-2xl p-4 border flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-blue-50 border-blue-200 text-blue-900";
+            icon.innerHTML = `<svg class="w-5 h-5 text-blue-600 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path></svg>`;
+            title.textContent = "กำลังบันทึกคะแนนไปยัง Google Sheet...";
+            msg.textContent = "กรุณารอสักครู่ อย่าเพิ่งปิดหน้าต่างนี้";
+
+            try {
+                const response = await fetch(url, {
+                    method: "POST",
+                    redirect: "follow",
+                    headers: { "Content-Type": "text/plain;charset=utf-8" },
+                    body: JSON.stringify(payload)
+                });
+
+                const rawText = await response.text();
+                let result = null;
+                try {
+                    result = JSON.parse(rawText);
+                } catch (_) {
+                    result = null;
+                }
+
+                if (response.ok && result && result.status === "success") {
+                    box.className = "rounded-2xl p-4 border flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-emerald-50 border-emerald-200 text-emerald-900";
+                    icon.innerHTML = `<svg class="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>`;
+                    title.textContent = "บันทึกคะแนนลง Google Sheet สำเร็จแล้ว";
+                    msg.textContent = `ยืนยันการบันทึกข้อมูลของ ${payload.name} (${payload.className} เลขที่ ${payload.number}) เรียบร้อยแล้ว`;
+                } else {
+                    const errDetail = (result && result.message)
+                        ? result.message
+                        : "Apps Script ไม่ตอบกลับสถานะสำเร็จ กรุณาตรวจสอบการ Deploy เวอร์ชันใหม่และตั้งสิทธิ์เป็น ทุกคน (Anyone)";
+                    throw new Error(errDetail);
+                }
+            } catch (err) {
+                box.className = "rounded-2xl p-4 border flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-rose-50 border-rose-200 text-rose-900";
+                icon.innerHTML = `<svg class="w-5 h-5 text-rose-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>`;
+                title.textContent = "ไม่สามารถบันทึกข้อมูลลง Google Sheet ได้";
+                msg.textContent = `สาเหตุ: ${err.message || "เชื่อมต่อล้มเหลว"} — กรุณากดส่งอีกครั้ง หรือดาวน์โหลดผลสอบ (CSV) ส่งครูผู้สอน`;
+                retryBtn.classList.remove("hidden");
+            }
+        }
+
+        function retrySendToSheet() {
+            if (examState.lastPayload) {
+                sendScoreToGoogleSheet(examState.lastPayload);
+            }
+        }
+
+        // ดาวน์โหลดผลสอบเป็นไฟล์ CSV (รองรับภาษาไทยด้วย UTF-8 BOM)
+        function downloadResultCSV() {
+            if (!examState.lastPayload) return;
+            const p = examState.lastPayload;
+            const headers = ["วันเวลา", "ชื่อ-นามสกุล", "ชั้น", "เลขที่", "ตอนที่ 1 (ถูก/24)", "คะแนนตอนที่ 1 (24)", "คะแนนตอนที่ 2 (6)", "คะแนนรวม (30)", "เวลาที่ใช้", "พฤติกรรมการสอบ", "รายละเอียดคำตอบ"];
+            const row = [
+                new Date().toLocaleString("th-TH"),
+                p.name, p.className, p.number, p.part1Correct,
+                p.part1Score, p.part2Score, p.totalScore, p.timeUsed, p.behaviorStatus || "", p.answersSummary
+            ].map(v => `"${String(v).replace(/"/g, '""')}"`);
+
+            const csv = "\uFEFF" + headers.join(",") + "\n" + row.join(",");
+            const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `ผลสอบ_ค22102_${p.className}_เลขที่${p.number}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        /* =========================================================================
+           8. ระบบปลดล็อกและแสดงหน้าเฉลยคำตอบด้วยรหัสผ่าน (K4644)
+           ========================================================================= */
+        function getChoiceDisplayHTML(q, idx) {
+            if (idx === null || idx === undefined || idx < 0) {
+                return `<span class="text-slate-400 italic">ไม่ได้เลือกคำตอบ</span>`;
+            }
+            const rawOpt = q.options[idx];
+            if (q.isSvgChoices) {
+                return `<div class="inline-flex flex-col items-start gap-1">
+                    <span class="font-semibold text-xs text-slate-600">ตัวเลือกที่ ${idx + 1}</span>
+                    <div class="bg-white border border-slate-200 rounded-xl p-1.5 max-w-[160px]">${rawOpt}</div>
+                </div>`;
+            }
+            return `<span><strong>ตัวเลือก ${idx + 1}:</strong> ${escapeHTML(rawOpt)}</span>`;
+        }
+
+        function handleReviewButtonClick() {
+            if (!examState.lastReviewData) return;
+            const reviewEl = document.getElementById("reviewSection");
+
+            if (examState.reviewUnlocked) {
+                const isHidden = reviewEl.classList.toggle("hidden");
+                document.getElementById("toggleReviewBtnText").textContent = isHidden
+                    ? "ดูเฉลยคำตอบ"
+                    : "ซ่อนเฉลยคำตอบ";
+                if (!isHidden) {
+                    reviewEl.scrollIntoView({ behavior: "smooth", block: "start" });
+                }
+            } else {
+                openAnswerKeyModal("review");
+            }
+        }
+
+        function openAnswerKeyModal(mode = "review") {
+            examState.passwordModalMode = mode;
+            const modal = document.getElementById("answerKeyModal");
+            const input = document.getElementById("answerKeyPassInput");
+            const errEl = document.getElementById("answerKeyError");
+
+            input.value = "";
+            input.type = "password";
+            errEl.classList.add("hidden");
+            modal.classList.remove("hidden");
+            setTimeout(() => input.focus(), 50);
+        }
+
+        function closeAnswerKeyModal() {
+            document.getElementById("answerKeyModal").classList.add("hidden");
+        }
+
+        function toggleAnswerKeyPassVisibility() {
+            const input = document.getElementById("answerKeyPassInput");
+            input.type = input.type === "password" ? "text" : "password";
+            input.focus();
+        }
+
+        function verifyAnswerKeyPassword(event) {
+            event.preventDefault();
+            const input = document.getElementById("answerKeyPassInput");
+            const errEl = document.getElementById("answerKeyError");
+            const entered = input.value.trim();
+
+            if (entered === ANSWER_KEY_PASSWORD) {
+                errEl.classList.add("hidden");
+                closeAnswerKeyModal();
+
+                if (examState.passwordModalMode === "settings") {
+                    openSettingsModal();
+                    showToast("เปิดหน้าตั้งค่า Google Sheet สำหรับครูแล้ว", "success");
+                    return;
+                }
+
+                examState.reviewUnlocked = true;
+                renderReviewDetails();
+
+                const reviewEl = document.getElementById("reviewSection");
+                reviewEl.classList.remove("hidden");
+                document.getElementById("toggleReviewBtnText").textContent = "ซ่อนเฉลยคำตอบ";
+                reviewEl.scrollIntoView({ behavior: "smooth", block: "start" });
+                showToast("ปลดล็อกหน้าเฉลยคำตอบเรียบร้อยแล้ว", "success");
+            } else {
+                errEl.classList.remove("hidden");
+                input.select();
+                input.focus();
+            }
+        }
+
+        function lockAndHideReview() {
+            examState.reviewUnlocked = false;
+            document.getElementById("reviewSection").classList.add("hidden");
+            document.getElementById("toggleReviewBtnText").textContent = "ดูเฉลยคำตอบ (ใส่รหัสผ่าน)";
+        }
+
+        function renderReviewDetails() {
+            const data = examState.lastReviewData;
+            if (!data) return;
+
+            document.getElementById("reviewPart1Badge").textContent = `ได้ ${formatScore(data.part1Score)} / 24 คะแนน`;
+            document.getElementById("reviewPart2Badge").textContent = `ได้ ${formatScore(data.part2Score)} / 6 คะแนน`;
+
+            // เฉลยตอนที่ 1
+            const p1Container = document.getElementById("reviewPart1List");
+            p1Container.innerHTML = data.part1.map((item) => {
+                const q = item.questionObj;
+                const cardStyle = item.isCorrect ? "border-emerald-200 bg-emerald-50/40" : "border-rose-200 bg-rose-50/40";
+                const badgeStyle = item.isCorrect ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800";
+                const badgeText = item.isCorrect ? "ถูกต้อง (+1 คะแนน)" : "ไม่ถูกต้อง (0 คะแนน)";
+
+                return `
+                    <div class="rounded-2xl border ${cardStyle} p-4 space-y-2.5">
+                        <div class="flex flex-wrap items-start justify-between gap-2">
+                            <p class="text-sm font-semibold text-slate-900 leading-relaxed">
+                                <span class="text-blue-700 mr-1">ข้อ ${q.id}.</span> ${escapeHTML(q.question)}
+                            </p>
+                            <span class="text-xs font-semibold px-2.5 py-1 rounded-full shrink-0 ${badgeStyle}">
+                                ${badgeText}
+                            </span>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs sm:text-sm">
+                            <div class="bg-white/90 border border-slate-200 rounded-xl p-3">
+                                <p class="text-xs font-semibold text-slate-500 mb-1">คำตอบที่เลือก:</p>
+                                <div class="${item.isCorrect ? "text-emerald-800" : "text-rose-700"}">
+                                    ${getChoiceDisplayHTML(q, item.userVal)}
+                                </div>
+                            </div>
+                            <div class="bg-white/90 border border-emerald-200 rounded-xl p-3">
+                                <p class="text-xs font-semibold text-emerald-700 mb-1">เฉลยที่ถูกต้อง:</p>
+                                <div class="text-emerald-900">
+                                    ${getChoiceDisplayHTML(q, item.correctVal)}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join("");
+
+            // เฉลยตอนที่ 2
+            const p2Container = document.getElementById("reviewPart2List");
+            p2Container.innerHTML = data.part2.map((item) => {
+                const cardStyle = item.isCorrect ? "border-emerald-200 bg-emerald-50/40" : "border-rose-200 bg-rose-50/40";
+                const badgeStyle = item.isCorrect ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800";
+                const badgeText = item.isCorrect ? `ถูกต้อง (+${formatScore(item.pts)} คะแนน)` : "ไม่ถูกต้อง (0 คะแนน)";
+
+                return `
+                    <div class="rounded-2xl border ${cardStyle} p-4 space-y-2">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <p class="text-sm font-semibold text-slate-900">${escapeHTML(item.label)}</p>
+                            <span class="text-xs font-semibold px-2.5 py-1 rounded-full shrink-0 ${badgeStyle}">
+                                ${badgeText}
+                            </span>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs sm:text-sm">
+                            <div class="bg-white/90 border border-slate-200 rounded-xl p-2.5">
+                                <span class="text-slate-500 font-medium">คำตอบของนักเรียน: </span>
+                                <span class="font-semibold ${item.isCorrect ? "text-emerald-800" : "text-rose-700"}">
+                                    ${item.userDisplay ? escapeHTML(item.userDisplay) : '<span class="text-slate-400 italic font-normal">ไม่ได้ตอบ</span>'}
+                                </span>
+                            </div>
+                            <div class="bg-white/90 border border-emerald-200 rounded-xl p-2.5">
+                                <span class="text-emerald-700 font-medium">เฉลย: </span>
+                                <span class="font-semibold text-emerald-900">${escapeHTML(item.expectedText)}</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        /* =========================================================================
+           9. ตั้งค่า Google Sheet Modal (เมนูซ่อนสำหรับครู) & รีเซ็ตระบบ
+           ========================================================================= */
+        let teacherTapCount = 0;
+        let teacherTapTimer = null;
+        function handleTeacherSecretTap() {
+            teacherTapCount++;
+            clearTimeout(teacherTapTimer);
+            teacherTapTimer = setTimeout(() => { teacherTapCount = 0; }, 1200);
+            if (teacherTapCount >= 3) {
+                teacherTapCount = 0;
+                openAnswerKeyModal("settings");
+            }
+        }
+
+        function openSettingsModal() {
+            document.getElementById("scriptUrlInput").value = getSavedScriptUrl();
+            document.getElementById("appsScriptCodeArea").value = APPS_SCRIPT_TEMPLATE;
+            document.getElementById("testSheetResult").classList.add("hidden");
+            document.getElementById("settingsModal").classList.remove("hidden");
+        }
+
+        function closeSettingsModal() {
+            document.getElementById("settingsModal").classList.add("hidden");
+        }
+
+        function saveScriptUrl() {
+            const url = document.getElementById("scriptUrlInput").value.trim();
+            if (url && !url.startsWith("https://script.google.com/")) {
+                showToast("ลิงก์ต้องขึ้นต้นด้วย https://script.google.com/", "error");
+                return;
+            }
+            localStorage.setItem("k22102_google_script_url_v2", url);
+            updateIntroSheetStatus();
+            showToast(url ? "บันทึกลิงก์ Google Sheet เรียบร้อยแล้ว" : "คืนค่าลิงก์เริ่มต้นแล้ว", "success");
+
+            // หากอยู่หน้าผลสอบและมีข้อมูลรอส่ง ให้ส่งทันที
+            if (examState.submitted && examState.lastPayload) {
+                sendScoreToGoogleSheet(examState.lastPayload);
+            }
+        }
+
+        async function testSheetConnection() {
+            const url = document.getElementById("scriptUrlInput").value.trim() || getSavedScriptUrl();
+            const resBox = document.getElementById("testSheetResult");
+            const btn = document.getElementById("testSheetBtn");
+
+            if (!url.startsWith("https://script.google.com/")) {
+                resBox.className = "rounded-xl p-3 text-xs border bg-rose-50 border-rose-200 text-rose-800";
+                resBox.textContent = "กรุณาวางลิงก์ Web App URL ที่ขึ้นต้นด้วย https://script.google.com/ ก่อนทดสอบ";
+                resBox.classList.remove("hidden");
+                return;
+            }
+
+            btn.disabled = true;
+            btn.textContent = "กำลังทดสอบ...";
+            resBox.className = "rounded-xl p-3 text-xs border bg-blue-50 border-blue-200 text-blue-800";
+            resBox.textContent = "กำลังส่งข้อมูลทดสอบไปยัง Google Sheet...";
+            resBox.classList.remove("hidden");
+
+            try {
+                const response = await fetch(url, {
+                    method: "POST",
+                    redirect: "follow",
+                    headers: { "Content-Type": "text/plain;charset=utf-8" },
+                    body: JSON.stringify({
+                        name: "ทดสอบการเชื่อมต่อระบบ",
+                        className: "ม.2/1",
+                        number: "0",
+                        part1Correct: "24/24",
+                        part1Score: 24,
+                        part2Score: 6,
+                        totalScore: 30,
+                        timeUsed: "00:01 นาที",
+                        behaviorStatus: "ทดสอบการเชื่อมต่อสำเร็จ",
+                        answersSummary: "[TEST] ทดสอบส่งข้อมูลจากหน้าเว็บสำเร็จ"
+                    })
+                });
+                const text = await response.text();
+                let data = null;
+                try { data = JSON.parse(text); } catch (_) {}
+
+                if (response.ok && data && data.status === "success") {
+                    resBox.className = "rounded-xl p-3 text-xs border bg-emerald-50 border-emerald-200 text-emerald-800";
+                    resBox.textContent = `เชื่อมต่อและเขียนข้อมูลลงชีต "${data.sheet || "ผลสอบ_ค22102_2569"}" สำเร็จแล้ว! สามารถเปิด Google Sheet ตรวจสอบแถว "ทดสอบการเชื่อมต่อระบบ" ได้เลย`;
+                } else {
+                    throw new Error((data && data.message) ? data.message : "Apps Script ไม่ตอบกลับเป็น JSON success (ตรวจสอบการ Deploy เวอร์ชันใหม่ และสิทธิ์ ทุกคน/Anyone)");
+                }
+            } catch (err) {
+                resBox.className = "rounded-xl p-3 text-xs border bg-rose-50 border-rose-200 text-rose-800";
+                resBox.textContent = `เชื่อมต่อไม่สำเร็จ: ${err.message} — แนะนำให้วางโค้ดใหม่ กด Run testWrite แล้ว Deploy เป็น New version (สิทธิ์ Anyone)`;
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "ทดสอบส่งข้อมูล";
+            }
+        }
+
+        function copyAppsScriptCode() {
+            const area = document.getElementById("appsScriptCodeArea");
+            area.select();
+            area.setSelectionRange(0, 99999);
+            try {
+                document.execCommand("copy");
+                showToast("คัดลอกโค้ด Apps Script เรียบร้อยแล้ว", "success");
+            } catch (e) {
+                showToast("ไม่สามารถคัดลอกอัตโนมัติได้ กรุณากด Ctrl+C", "error");
+            }
+        }
+
+        function resetExam() {
+            clearInterval(examState.timerInterval);
+            examState.submitted = false;
+            examState.isExamActive = false;
+            examState.switchCount = 0;
+            examState.switchLogs = [];
+            examState.isAwayFromExam = false;
+            examState.pendingWarningReturn = false;
+            examState.pendingTerminatedModal = false;
+            examState.lastSwitchTimestamp = 0;
+            examState.submitReason = "normal";
+            examState.lastPayload = null;
+            examState.lastReviewData = null;
+            examState.reviewUnlocked = false;
+            closeAntiCheatModal();
+            document.getElementById("antiCheatBadge").classList.add("hidden");
+            document.getElementById("antiCheatBadge").classList.remove("inline-flex");
+            document.getElementById("reviewSection").classList.add("hidden");
+            document.getElementById("toggleReviewBtnText").textContent = "ดูเฉลยคำตอบ (ใส่รหัสผ่าน)";
+            document.getElementById("studentForm").reset();
+            renderExam();
+            updateProgress();
+            document.getElementById("resultSection").classList.add("hidden");
+            document.getElementById("introSection").classList.remove("hidden");
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+
+        // เริ่มต้นทำงานเมื่อโหลดหน้าเว็บเสร็จ
+        window.addEventListener("DOMContentLoaded", () => {
+            renderExam();
+            updateProgress();
+            updateIntroSheetStatus();
+            initAntiCheatListeners();
+        });
+    </script>
+</body>
+</html>
