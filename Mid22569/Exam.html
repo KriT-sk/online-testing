@@ -250,48 +250,11 @@
                             </div>
                         </div>
 
-                        <!-- ช่องป้อนรหัสทำแบบทดสอบก่อนเริ่มสอบ -->
-                        <div class="space-y-1.5 pt-1">
-                            <label for="examAccessCode" class="block text-sm font-semibold text-slate-700">
-                                รหัสทำแบบทดสอบ <span class="text-rose-500">*</span>
-                            </label>
-                            <div class="relative">
-                                <input type="password" id="examAccessCode" required autocomplete="off"
-                                    placeholder="กรอกรหัสทำแบบทดสอบจากครูผู้สอน"
-                                    oninput="clearExamAccessCodeError()"
-                                    class="w-full px-4 py-3 pr-12 rounded-xl border border-slate-300 text-sm sm:text-base font-mono tracking-wider focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
-                                <button type="button" onclick="toggleExamAccessCodeVisibility()"
-                                    class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1"
-                                    title="แสดง/ซ่อนรหัสทำแบบทดสอบ" aria-label="แสดงหรือซ่อนรหัสทำแบบทดสอบ">
-                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                            d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                            d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                                    </svg>
-                                </button>
-                            </div>
-                            <p id="examAccessCodeError" class="hidden text-xs font-medium text-rose-600 pt-0.5"></p>
-                            <p class="text-xs text-slate-500">กรุณาขอรับรหัสทำแบบทดสอบจากครูผู้สอนในเวลาสอบ</p>
-                        </div>
-
-                        <!-- แถบแจ้งเตือนเมื่อครูตั้งค่าปิดระบบสอบนอกเวลา (IS_EXAM_OPEN = false) -->
-                        <div id="examClosedBanner" class="hidden rounded-2xl p-4 bg-rose-50 border border-rose-200 text-rose-800 text-sm flex items-start gap-2.5">
-                            <svg class="w-5 h-5 text-rose-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-                            </svg>
-                            <div>
-                                <p class="font-heading font-bold">ขณะนี้ปิดระบบการทำแบบทดสอบ</p>
-                                <p class="text-xs text-rose-700 mt-0.5">ไม่อนุญาตให้เข้าทำแบบทดสอบนอกเวลาสอบ กรุณารอการเปิดระบบจากครูผู้สอน</p>
-                            </div>
-                        </div>
-
                         <!-- ซ่อนแถบสถานะและการตั้งค่า Google Sheet -->
                         <div id="introSheetStatus" class="hidden"></div>
 
-                        <button type="submit" id="startExamBtn"
-                            class="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 disabled:from-slate-400 disabled:to-slate-500 disabled:cursor-not-allowed text-white font-heading font-semibold text-base shadow-md hover:shadow-lg transition flex items-center justify-center gap-2">
+                        <button type="submit"
+                            class="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-heading font-semibold text-base shadow-md hover:shadow-lg transition flex items-center justify-center gap-2">
                             <span>เริ่มทำแบบทดสอบ</span>
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
@@ -780,15 +743,6 @@
     <div id="toastBox" class="hidden fixed bottom-5 right-5 z-50 max-w-sm px-4 py-3 rounded-2xl shadow-xl border text-sm font-medium transition-all"></div>
 
     <script>
-        /* =========================================================================
-           ★ การตั้งค่าเปิด-ปิดระบบสอบ และรหัสทำแบบทดสอบ (ครูแก้ไขตรงนี้ได้เอง) ★
-           - เปลี่ยน IS_EXAM_OPEN เป็น true  = เปิดให้เข้าทำแบบทดสอบ
-           - เปลี่ยน IS_EXAM_OPEN เป็น false = ปิดระบบสอบ (ป้องกันการเข้าทำนอกเวลา)
-           - แก้ไขข้อความใน EXAM_ACCESS_CODE เพื่อเปลี่ยนรหัสเข้าทำแบบทดสอบได้ตลอดเวลา
-           ========================================================================= */
-        const IS_EXAM_OPEN = true;
-        const EXAM_ACCESS_CODE = "2122";
-
         /* =========================================================================
            1. การตั้งค่าหลักและตัวแปรสถานะ (Configuration & State)
            ========================================================================= */
@@ -2147,74 +2101,16 @@ function testWrite() {
         /* =========================================================================
            6. เริ่มสอบ, ตัวจับเวลา และการส่งข้อสอบ (Exam Lifecycle)
            ========================================================================= */
-        function applyExamOpenState() {
-            const closedBanner = document.getElementById("examClosedBanner");
-            const startBtn = document.getElementById("startExamBtn");
-            const accessInput = document.getElementById("examAccessCode");
-
-            if (!IS_EXAM_OPEN) {
-                if (closedBanner) closedBanner.classList.remove("hidden");
-                if (startBtn) startBtn.disabled = true;
-                if (accessInput) accessInput.disabled = true;
-            } else {
-                if (closedBanner) closedBanner.classList.add("hidden");
-                if (startBtn) startBtn.disabled = false;
-                if (accessInput) accessInput.disabled = false;
-            }
-        }
-
-        function toggleExamAccessCodeVisibility() {
-            const input = document.getElementById("examAccessCode");
-            if (!input) return;
-            input.type = input.type === "password" ? "text" : "password";
-            input.focus();
-        }
-
-        function clearExamAccessCodeError() {
-            const errEl = document.getElementById("examAccessCodeError");
-            if (errEl) {
-                errEl.textContent = "";
-                errEl.classList.add("hidden");
-            }
-        }
-
         function startExam(event) {
             event.preventDefault();
-
-            // ตรวจสอบสถานะการเปิด-ปิดระบบสอบ
-            if (!IS_EXAM_OPEN) {
-                showToast("ขณะนี้ปิดระบบการทำแบบทดสอบ ไม่สามารถเข้าทำข้อสอบได้", "error");
-                applyExamOpenState();
-                return;
-            }
-
             const name = document.getElementById("studentName").value.trim();
             const className = document.getElementById("studentClass").value;
             const number = document.getElementById("studentNumber").value.trim();
-            const accessInput = document.getElementById("examAccessCode");
-            const enteredCode = accessInput ? accessInput.value.trim() : "";
-            const errEl = document.getElementById("examAccessCodeError");
 
             if (!name || !className || !number) {
                 showToast("กรุณากรอกชื่อ ชั้น และเลขที่ให้ครบถ้วน", "error");
                 return;
             }
-
-            // ตรวจสอบรหัสทำแบบทดสอบ
-            if (!enteredCode || enteredCode !== String(EXAM_ACCESS_CODE).trim()) {
-                if (errEl) {
-                    errEl.textContent = "รหัสทำแบบทดสอบไม่ถูกต้อง กรุณาตรวจสอบรหัสจากครูผู้สอนอีกครั้ง";
-                    errEl.classList.remove("hidden");
-                }
-                showToast("รหัสทำแบบทดสอบไม่ถูกต้อง ไม่สามารถเริ่มทำแบบทดสอบได้", "error");
-                if (accessInput) {
-                    accessInput.select();
-                    accessInput.focus();
-                }
-                return;
-            }
-
-            clearExamAccessCodeError();
 
             examState.student = { name, className, number };
             examState.startTime = Date.now();
@@ -3660,8 +3556,6 @@ function testWrite() {
             document.getElementById("antiCheatBadge").classList.remove("inline-flex");
             document.getElementById("reviewSection").classList.add("hidden");
             document.getElementById("studentForm").reset();
-            clearExamAccessCodeError();
-            applyExamOpenState();
             renderExam();
             updateProgress();
             document.getElementById("resultSection").classList.add("hidden");
@@ -3671,7 +3565,6 @@ function testWrite() {
 
         // เริ่มต้นทำงานเมื่อโหลดหน้าเว็บเสร็จ
         window.addEventListener("DOMContentLoaded", () => {
-            applyExamOpenState();
             renderExam();
             updateProgress();
             updateIntroSheetStatus();
