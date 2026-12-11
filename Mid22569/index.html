@@ -1570,22 +1570,22 @@ function testWrite() {
                         </span>
                         <div class="flex-1 min-w-0">
                             <p class="text-slate-900 font-medium text-base leading-relaxed">
-                                แผนภาพต้น-ใบ แทนความสูงของนักเรียนกลุ่มหนึ่งซึ่งมี 25 คน มีหน่วยเป็นเซนติเมตรดังนี้ จงหาค่าต่อไปนี้ <span class="text-xs text-emerald-700 font-semibold">(2 คะแนน)</span>
+                                แผนภาพต้น-ใบ แทนคะแนนสอบของนักเรียนกลุ่มหนึ่งซึ่งมี 15 คน (คะแนนเต็ม 100 คะแนน) ดังนี้ จงหาค่าต่อไปนี้ <span class="text-xs text-emerald-700 font-semibold">(2 คะแนน)</span>
                             </p>
                             <div class="my-3 overflow-x-auto">
                                 <table class="w-full max-w-md mx-auto text-sm border border-slate-300 rounded-xl overflow-hidden bg-white">
                                     <thead class="bg-emerald-50 text-emerald-900 font-heading">
                                         <tr>
                                             <th class="py-2 px-4 border-b border-r border-slate-300 w-24 text-center">ต้น</th>
-                                            <th class="py-2 px-4 border-b border-slate-300 text-left">ใบ (หน่วย: เซนติเมตร)</th>
+                                            <th class="py-2 px-4 border-b border-slate-300 text-left">ใบ (หน่วย: คะแนน)</th>
                                         </tr>
                                     </thead>
                                     <tbody class="font-mono text-slate-800">
-                                        <tr><td class="py-1.5 px-4 border-b border-r text-center font-bold bg-slate-50">14</td><td class="py-1.5 px-4 border-b tracking-widest">2 5 8</td></tr>
-                                        <tr><td class="py-1.5 px-4 border-b border-r text-center font-bold bg-slate-50">15</td><td class="py-1.5 px-4 border-b tracking-widest">0 4 5 6 9</td></tr>
-                                        <tr><td class="py-1.5 px-4 border-b border-r text-center font-bold bg-slate-50">16</td><td class="py-1.5 px-4 border-b tracking-widest">1 2 4 6 8 8 9</td></tr>
-                                        <tr><td class="py-1.5 px-4 border-b border-r text-center font-bold bg-slate-50">17</td><td class="py-1.5 px-4 border-b tracking-widest">3 4 7 7 8 9</td></tr>
-                                        <tr><td class="py-1.5 px-4 border-r text-center font-bold bg-slate-50">18</td><td class="py-1.5 px-4 tracking-widest">0 0 1 2</td></tr>
+                                        <tr><td class="py-1.5 px-4 border-b border-r text-center font-bold bg-slate-50">4</td><td class="py-1.5 px-4 border-b tracking-widest">5 8</td></tr>
+                                        <tr><td class="py-1.5 px-4 border-b border-r text-center font-bold bg-slate-50">5</td><td class="py-1.5 px-4 border-b tracking-widest">4 5 9</td></tr>
+                                        <tr><td class="py-1.5 px-4 border-b border-r text-center font-bold bg-slate-50">6</td><td class="py-1.5 px-4 border-b tracking-widest">1 4 8 9</td></tr>
+                                        <tr><td class="py-1.5 px-4 border-b border-r text-center font-bold bg-slate-50">7</td><td class="py-1.5 px-4 border-b tracking-widest">3 7 7 8</td></tr>
+                                        <tr><td class="py-1.5 px-4 border-r text-center font-bold bg-slate-50">8</td><td class="py-1.5 px-4 tracking-widest">0 2</td></tr>
                                     </tbody>
                                 </table>
                             </div>
@@ -1594,18 +1594,18 @@ function testWrite() {
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-50 border border-slate-200 rounded-2xl p-4">
                         <div class="space-y-1.5">
-                            <label for="p2_1_1" class="block text-sm font-semibold text-slate-800">1.1 ผลรวมของข้อมูลทั้งหมด (ซม.)</label>
-                            <input type="text" inputmode="decimal" id="p2_1_1" oninput="updateProgress()" placeholder="กรอกตัวเลข เช่น 4000"
+                            <label for="p2_1_1" class="block text-sm font-semibold text-slate-800">1.1 ผลรวมของข้อมูลทั้งหมด (คะแนน)</label>
+                            <input type="text" inputmode="decimal" id="p2_1_1" oninput="updateProgress()" placeholder="กรอกตัวเลข เช่น 950"
                                 class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
                         </div>
                         <div class="space-y-1.5">
-                            <label for="p2_1_2" class="block text-sm font-semibold text-slate-800">1.2 ค่าเฉลี่ยเลขคณิตของข้อมูลชุดนี้ (ซม.)</label>
-                            <input type="text" inputmode="decimal" id="p2_1_2" oninput="updateProgress()" placeholder="ทศนิยม 2 ตำแหน่ง เช่น 165.00"
+                            <label for="p2_1_2" class="block text-sm font-semibold text-slate-800">1.2 ค่าเฉลี่ยเลขคณิตของข้อมูลชุดนี้ (คะแนน)</label>
+                            <input type="text" inputmode="decimal" id="p2_1_2" oninput="updateProgress()" placeholder="กรอกตัวเลข เช่น 65"
                                 class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
                         </div>
                         <div class="space-y-1.5">
-                            <label for="p2_1_3" class="block text-sm font-semibold text-slate-800">1.3 มัธยฐานของข้อมูลชุดนี้ (ซม.)</label>
-                            <input type="text" inputmode="decimal" id="p2_1_3" oninput="updateProgress()" placeholder="กรอกตัวเลข เช่น 166"
+                            <label for="p2_1_3" class="block text-sm font-semibold text-slate-800">1.3 มัธยฐานของข้อมูลชุดนี้ (คะแนน)</label>
+                            <input type="text" inputmode="decimal" id="p2_1_3" oninput="updateProgress()" placeholder="กรอกตัวเลข เช่น 65"
                                 class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
                         </div>
                         <div class="space-y-1.5">
@@ -1613,11 +1613,11 @@ function testWrite() {
                             <select id="p2_1_4" onchange="updateProgress()"
                                 class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
                                 <option value="">-- เลือกคำตอบ --</option>
-                                <option value="168">168</option>
-                                <option value="177">177</option>
-                                <option value="180">180</option>
-                                <option value="168 และ 177">168 และ 177</option>
-                                <option value="ไม่มีฐานนิยม">ไม่มีฐานนิยม (มีค่าซ้ำสูงสุดมากกว่า 2 ค่า)</option>
+                                <option value="66">66</option>
+                                <option value="68">68</option>
+                                <option value="77">77</option>
+                                <option value="68 และ 77">68 และ 77</option>
+                                <option value="ไม่มีฐานนิยม">ไม่มีฐานนิยม</option>
                             </select>
                         </div>
                     </div>
@@ -1978,6 +1978,11 @@ function testWrite() {
                 if (examState.blurCheckTimer) {
                     clearTimeout(examState.blurCheckTimer);
                     examState.blurCheckTimer = null;
+                }
+                handleReturnToExam();
+            });
+        }
+
         // เริ่มจับเวลาช่วงผ่อนผัน 5 วินาทีเมื่อออกจากหน้าสอบ (หากกลับมาภายใน 5 วินาทีจะไม่นับ)
         function handleLeaveExam(reason) {
             if (!examState.isExamActive || examState.submitted) return;
@@ -2137,20 +2142,6 @@ function testWrite() {
             }
         }
 
-        function showAntiCheatModal(isTerminated, terminationReason = "switch_limit") {
-            const modal = document.getElementById("antiCheatModal");
-            const header = document.getElementById("antiCheatModalHeader");
-            const title = document.getElementById("antiCheatModalTitle");
-            const subtitle = document.getElementById("antiCheatModalSubtitle");
-            const banner = document.getElementById("antiCheatCountBanner");
-            const msg = document.getElementById("antiCheatModalMessage");
-            const logBox = document.getElementById("antiCheatLogBox");
-            const btn = document.getElementById("antiCheatAckBtn");
-
-            const logsHTML = examState.switchLogs.map(log => {
-                const durText = log.durationSec !== null ? ` (นาน ${log.durationSec} วินาที${log.exceededDuration ? " • เกิน 5 วิ" : ""})` : "";
-                return `<div class="flex items-center justify-between gap-2">
-                    <span class="font-semibold ${log.exceededDuration ? "text-rose-700" : "text-slate-700"}">ครั้งที่ ${log.count}: ${escapeHTML(log.reason)}${durText}</span>
         function showAntiCheatModal(isTerminated) {
             const modal = document.getElementById("antiCheatModal");
             const header = document.getElementById("antiCheatModalHeader");
@@ -2294,10 +2285,10 @@ function testWrite() {
             // 2) ตรวจตอนที่ 2 (3 ข้อใหญ่ ข้อละ 2 คะแนน รวม 6 คะแนน / ข้อย่อยละ 0.5 คะแนน)
             const part2Checks = [
                 // ตอนที่ 2 ข้อ 1 (2 คะแนน)
-                { id: "p2_1_1", label: "ข้อ 1.1 ผลรวมของข้อมูลทั้งหมด", expectedText: "4,148 เซนติเมตร", pts: 0.5, check: (v) => v !== "" && normalizeNum(v) === 4148 },
-                { id: "p2_1_2", label: "ข้อ 1.2 ค่าเฉลี่ยเลขคณิตของข้อมูลชุดนี้", expectedText: "165.92 เซนติเมตร", pts: 0.5, check: (v) => v !== "" && Math.abs(normalizeNum(v) - 165.92) < 0.011 },
-                { id: "p2_1_3", label: "ข้อ 1.3 มัธยฐานของข้อมูลชุดนี้", expectedText: "168 เซนติเมตร", pts: 0.5, check: (v) => v !== "" && normalizeNum(v) === 168 },
-                { id: "p2_1_4", label: "ข้อ 1.4 ฐานนิยมของข้อมูลชุดนี้", expectedText: "ไม่มีฐานนิยม", pts: 0.5, check: (v) => v === "ไม่มีฐานนิยม" },
+                { id: "p2_1_1", label: "ข้อ 1.1 ผลรวมของข้อมูลทั้งหมด", expectedText: "990 คะแนน", pts: 0.5, check: (v) => v !== "" && normalizeNum(v) === 990 },
+                { id: "p2_1_2", label: "ข้อ 1.2 ค่าเฉลี่ยเลขคณิตของข้อมูลชุดนี้", expectedText: "66 คะแนน", pts: 0.5, check: (v) => v !== "" && Math.abs(normalizeNum(v) - 66) < 0.011 },
+                { id: "p2_1_3", label: "ข้อ 1.3 มัธยฐานของข้อมูลชุดนี้", expectedText: "68 คะแนน", pts: 0.5, check: (v) => v !== "" && normalizeNum(v) === 68 },
+                { id: "p2_1_4", label: "ข้อ 1.4 ฐานนิยมของข้อมูลชุดนี้", expectedText: "77 คะแนน", pts: 0.5, check: (v) => v === "77" },
                 // ตอนที่ 2 ข้อ 2 (2 คะแนน)
                 { id: "p2_2_1", label: "ข้อ 2 (1) เหตุผลที่ BÂC = DĈA", expectedText: "กำหนดให้", pts: 0.5, check: (v) => v === "กำหนดให้" },
                 { id: "p2_2_2", label: "ข้อ 2 (2) เหตุผลที่ AC = CA", expectedText: "ด้านร่วม", pts: 0.5, check: (v) => v === "ด้านร่วม" },
