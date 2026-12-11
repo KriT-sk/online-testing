@@ -198,6 +198,7 @@
                             <li>เวลาในการทำแบบทดสอบ <strong>60 นาที</strong> คะแนนเต็ม <strong>30 คะแนน</strong></li>
                             <li><strong>ตอนที่ 1:</strong> แบบปรนัย 4 ตัวเลือก จำนวน <strong>24 ข้อ</strong> รวม 24 คะแนน (ข้อละ 1 คะแนน)</li>
                             <li><strong>ตอนที่ 2:</strong> แบบอัตนัย/เติมคำตอบ จำนวน <strong>3 ข้อใหญ่</strong> รวม 6 คะแนน (ข้อละ 2 คะแนน)</li>
+                            <li>แบบทดสอบแบ่งออกเป็น <strong>7 หน้า (หน้าละ 4 ข้อ)</strong> นักเรียนสามารถเปลี่ยนหน้าและคลิกกลับไปตรวจสอบหรือแก้ไขคำตอบได้ทุกข้อก่อนกดส่ง</li>
                             <li>เมื่อกดส่งคำตอบ ระบบจะตรวจคะแนนอัตโนมัติและส่งผลคะแนนไปยัง Google Sheet ของครูผู้สอนทันที</li>
                             <li class="text-rose-700 font-medium">
                                 <strong>ระบบป้องกันการทุจริต:</strong> ห้ามสลับแท็บ เปลี่ยนหน้าต่าง สลับแอป <strong>เปิดโหมดแบ่งหน้าจอ (Split-Screen) หรือหน้าต่างลอย (Floating Window)</strong> ขณะทำข้อสอบ ระบบจะบังหน้าจอและแจ้งเตือนทุกครั้ง (อนุญาตไม่เกิน <strong>3 ครั้ง</strong> โดยมีเวลาผ่อนผัน <strong>5 วินาที</strong> หากกลับมาเต็มหน้าจอภายใน 5 วินาทีจะไม่นับ) หากเกิน 3 ครั้ง ระบบจะ<strong>สิ้นสุดการสอบและส่งคะแนนพร้อมบันทึกพฤติกรรมให้ครูทันที</strong> (ระบบจะเปิดหน้าจอค้างไว้ให้อัตโนมัติขณะทำข้อสอบ)
@@ -287,6 +288,7 @@
                     <div class="text-right">
                         <p class="text-xs text-slate-500">ทำไปแล้ว</p>
                         <p id="progressCountText" class="font-heading font-bold text-blue-600 text-sm sm:text-base">0 / 27 ข้อ</p>
+                        <p id="currentPageBadge" class="text-xs font-heading font-semibold text-indigo-600 mt-0.5">หน้า 1 / 7 • ตอนที่ 1 (ข้อ 1–4)</p>
                     </div>
                 </div>
 
@@ -297,11 +299,12 @@
 
                 <!-- แผงสารบัญข้อสอบสำหรับกระโดดไปยังข้อที่ต้องการ -->
                 <div>
-                    <div class="flex items-center justify-between mb-2">
-                        <span class="text-xs font-semibold text-slate-600">สารบัญข้อสอบ (คลิกเพื่อเลื่อนไปยังข้อสอบ)</span>
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                        <span class="text-xs font-semibold text-slate-600">สารบัญข้อสอบ (คลิกเพื่อข้ามไปทำหรือกลับมาตรวจสอบคำตอบได้ทุกข้อ)</span>
                         <div class="flex items-center gap-3 text-[11px] text-slate-500">
                             <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-blue-600 inline-block"></span> ทำแล้ว</span>
                             <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-slate-200 inline-block"></span> ยังไม่ทำ</span>
+                            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full border-2 border-indigo-500 bg-white inline-block"></span> หน้าปัจจุบัน</span>
                         </div>
                     </div>
                     <div id="questionNavigator" class="flex flex-wrap gap-1.5"></div>
@@ -309,26 +312,72 @@
             </div>
 
             <!-- หัวข้อตอนที่ 1 -->
-            <div class="bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-2xl px-5 py-4 shadow-sm">
+            <div id="part1Header" class="bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-2xl px-5 py-4 shadow-sm">
                 <h2 class="font-heading font-bold text-lg">ตอนที่ 1 แบบปรนัย 4 ตัวเลือก</h2>
-                <p class="text-blue-100 text-sm">จำนวน 24 ข้อ รวม 24 คะแนน (ข้อละ 1 คะแนน) — เลือกคำตอบที่ถูกต้องที่สุดเพียงข้อเดียว</p>
+                <p class="text-blue-100 text-sm">จำนวน 24 ข้อ รวม 24 คะแนน (ข้อละ 1 คะแนน) — แบ่งแสดงหน้าละ 4 ข้อ เลือกคำตอบที่ถูกต้องที่สุดเพียงข้อเดียว</p>
             </div>
 
             <!-- คอนเทนเนอร์แสดงข้อสอบตอนที่ 1 (สร้างด้วย JS) -->
             <div id="part1Container" class="space-y-5"></div>
 
             <!-- หัวข้อตอนที่ 2 -->
-            <div class="bg-gradient-to-r from-emerald-600 to-teal-600 text-white rounded-2xl px-5 py-4 shadow-sm mt-8">
+            <div id="part2Header" class="hidden bg-gradient-to-r from-emerald-600 to-teal-600 text-white rounded-2xl px-5 py-4 shadow-sm">
                 <h2 class="font-heading font-bold text-lg">ตอนที่ 2 แบบอัตนัย / เติมคำตอบ</h2>
                 <p class="text-emerald-100 text-sm">จำนวน 3 ข้อ รวม 6 คะแนน (ข้อละ 2 คะแนน) — เติมคำตอบและเลือกเหตุผลให้ครบถ้วนสมบูรณ์</p>
             </div>
 
             <!-- คอนเทนเนอร์แสดงข้อสอบตอนที่ 2 -->
-            <div id="part2Container" class="space-y-5"></div>
+            <div id="part2Container" class="hidden space-y-5"></div>
 
-            <!-- ปุ่มส่งคำตอบด้านล่าง -->
-            <div class="bg-white rounded-3xl border border-slate-200 p-6 text-center shadow-sm space-y-3">
-                <p class="text-sm text-slate-600">กรุณาตรวจสอบคำตอบให้ครบถ้วนก่อนกดส่ง เมื่อกดส่งแล้วระบบจะตรวจคะแนนและบันทึกผลไปยัง Google Sheet ทันที</p>
+            <!-- แถบควบคุมการเปลี่ยนหน้าข้อสอบ (หน้าละ 4 ข้อ) -->
+            <div id="examPaginationCard" class="bg-white rounded-3xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-center sm:text-left">
+                    <div>
+                        <p id="paginationSummaryText" class="font-heading font-bold text-slate-800 text-sm sm:text-base">หน้า 1 จาก 7 • ตอนที่ 1 (ข้อ 1–4)</p>
+                        <p class="text-xs text-slate-500">คำตอบที่เลือกจะถูกบันทึกไว้ชั่วคราวโดยอัตโนมัติ สามารถย้อนกลับมาตรวจสอบได้ทุกข้อ</p>
+                    </div>
+                    <div id="pageNumberButtons" class="flex flex-wrap items-center justify-center sm:justify-end gap-1.5"></div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3 pt-1">
+                    <button type="button" id="prevPageBtn" onclick="goToPrevPage()"
+                        class="w-full py-3 px-4 rounded-2xl border border-slate-300 bg-slate-50 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed text-slate-700 font-heading font-semibold text-sm sm:text-base transition flex items-center justify-center gap-2">
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+                        </svg>
+                        <span>หน้าก่อนหน้า</span>
+                    </button>
+
+                    <button type="button" id="nextPageBtn" onclick="goToNextPage()"
+                        class="w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-heading font-semibold text-sm sm:text-base shadow-sm transition flex items-center justify-center gap-2">
+                        <span>หน้าถัดไป</span>
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+                        </svg>
+                    </button>
+
+                    <button type="button" id="lastPageReviewHintBtn" onclick="goToExamPage(0)"
+                        class="hidden w-full py-3 px-4 rounded-2xl border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-700 font-heading font-semibold text-sm sm:text-base transition flex items-center justify-center gap-2">
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                        </svg>
+                        <span>กลับไปตรวจหน้า 1</span>
+                    </button>
+                </div>
+
+                <!-- ปุ่มส่งคำตอบแบบย่อเมื่อนักเรียนย้อนกลับมาตรวจทานหน้าก่อนหน้า -->
+                <div id="quickSubmitWrap" class="pt-2 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+                    <span>หากย้อนกลับมาตรวจสอบคำตอบครบทุกข้อแล้ว สามารถกดส่งคำตอบได้ทันที</span>
+                    <button type="button" onclick="openSubmitConfirmModal()"
+                        class="px-4 py-2 rounded-xl border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-heading font-semibold text-xs transition shrink-0">
+                        ตรวจสอบและส่งคำตอบ
+                    </button>
+                </div>
+            </div>
+
+            <!-- ปุ่มส่งคำตอบด้านล่าง (แสดงเด่นชัดในหน้าสุดท้าย) -->
+            <div id="submitExamCard" class="hidden bg-white rounded-3xl border border-emerald-200 p-6 text-center shadow-sm space-y-3">
+                <p class="text-sm text-slate-600">นี่คือหน้าสุดท้ายของแบบทดสอบ กรุณาตรวจสอบคำตอบทุกหน้าให้ครบถ้วนก่อนกดส่ง เมื่อกดส่งแล้วระบบจะตรวจคะแนนและบันทึกผลไปยัง Google Sheet ทันที</p>
                 <button type="button" onclick="openSubmitConfirmModal()"
                     class="w-full sm:w-auto px-10 py-3.5 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-heading font-bold text-base shadow-md hover:shadow-lg transition inline-flex items-center justify-center gap-2">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -710,6 +759,16 @@
         // ช่วงเวลาผ่อนผัน (Grace Period) 5 วินาที หากกลับมาภายใน 5 วินาทีจะไม่นับเป็นการสลับหน้าจอ
         const GRACE_PERIOD_SECONDS = 5;
         const GRACE_PERIOD_MS = GRACE_PERIOD_SECONDS * 1000;
+        // การแบ่งหน้าข้อสอบหน้าละ 4 ข้อ (ตอนที่ 1 แบ่งเป็น 6 หน้า หน้าละ 4 ข้อ, ตอนที่ 2 อยู่หน้า 7 รวม 3 ข้อ)
+        const EXAM_PAGES = [
+            { part: 1, title: "ตอนที่ 1 (ข้อ 1–4)", cardIds: ["card-q1", "card-q2", "card-q3", "card-q4"], qNums: [1, 2, 3, 4], p2Nums: [] },
+            { part: 1, title: "ตอนที่ 1 (ข้อ 5–8)", cardIds: ["card-q5", "card-q6", "card-q7", "card-q8"], qNums: [5, 6, 7, 8], p2Nums: [] },
+            { part: 1, title: "ตอนที่ 1 (ข้อ 9–12)", cardIds: ["card-q9", "card-q10", "card-q11", "card-q12"], qNums: [9, 10, 11, 12], p2Nums: [] },
+            { part: 1, title: "ตอนที่ 1 (ข้อ 13–16)", cardIds: ["card-q13", "card-q14", "card-q15", "card-q16"], qNums: [13, 14, 15, 16], p2Nums: [] },
+            { part: 1, title: "ตอนที่ 1 (ข้อ 17–20)", cardIds: ["card-q17", "card-q18", "card-q19", "card-q20"], qNums: [17, 18, 19, 20], p2Nums: [] },
+            { part: 1, title: "ตอนที่ 1 (ข้อ 21–24)", cardIds: ["card-q21", "card-q22", "card-q23", "card-q24"], qNums: [21, 22, 23, 24], p2Nums: [] },
+            { part: 2, title: "ตอนที่ 2 (ข้อ 1–3)", cardIds: ["card-p2q1", "card-p2q2", "card-p2q3"], qNums: [], p2Nums: [1, 2, 3] }
+        ];
 
         const examState = {
             student: { name: "", className: "", number: "" },
@@ -719,6 +778,7 @@
             timerInterval: null,
             submitted: false,
             isExamActive: false,
+            currentPage: 0,
             switchCount: 0,
             switchLogs: [],
             isAwayFromExam: false,
@@ -1821,6 +1881,7 @@ function testWrite() {
             `;
 
             buildNavigator();
+            goToExamPage(0, { skipScroll: true });
         }
 
         // สร้างปุ่มสารบัญข้อสอบ 27 ปุ่ม (ตอนที่ 1: 1-24, ตอนที่ 2: อ.1-อ.3)
@@ -1842,7 +1903,144 @@ function testWrite() {
             nav.innerHTML = html;
         }
 
+        // ค้นหาหมายเลขหน้าที่มีข้อสอบ cardId อยู่
+        function getPageIndexForCard(cardId) {
+            const idx = EXAM_PAGES.findIndex(page => page.cardIds.includes(cardId));
+            return idx >= 0 ? idx : 0;
+        }
+
+        // ตรวจสอบว่าข้อสอบในหน้านั้นทำครบทุกข้อหรือยัง
+        function isExamPageComplete(pageIndex) {
+            const page = EXAM_PAGES[pageIndex];
+            if (!page) return false;
+            const p1Ok = page.qNums.every(qId => document.querySelector(`input[name="q${qId}"]:checked`) !== null);
+            const p2Ok = page.p2Nums.every(n => isPart2Complete(n));
+            return p1Ok && p2Ok;
+        }
+
+        // แสดงผลข้อสอบเฉพาะหน้าปัจจุบัน (หน้าละ 4 ข้อ) และยังคงคำตอบที่เลือกไว้ทั้งหมดใน DOM
+        function goToExamPage(pageIndex, options = {}) {
+            const clampedIndex = Math.max(0, Math.min(EXAM_PAGES.length - 1, pageIndex));
+            examState.currentPage = clampedIndex;
+            const activePage = EXAM_PAGES[clampedIndex];
+            const isLastPage = clampedIndex === EXAM_PAGES.length - 1;
+
+            // แสดง/ซ่อนส่วนหัวและกล่องของตอนที่ 1 และตอนที่ 2
+            const part1Header = document.getElementById("part1Header");
+            const part1Container = document.getElementById("part1Container");
+            const part2Header = document.getElementById("part2Header");
+            const part2Container = document.getElementById("part2Container");
+
+            if (activePage.part === 1) {
+                part1Header.classList.remove("hidden");
+                part1Container.classList.remove("hidden");
+                part2Header.classList.add("hidden");
+                part2Container.classList.add("hidden");
+            } else {
+                part1Header.classList.add("hidden");
+                part1Container.classList.add("hidden");
+                part2Header.classList.remove("hidden");
+                part2Container.classList.remove("hidden");
+            }
+
+            // แสดงเฉพาะการ์ดข้อสอบของหน้าปัจจุบัน
+            EXAM_PAGES.forEach((page, idx) => {
+                page.cardIds.forEach((cardId) => {
+                    const cardEl = document.getElementById(cardId);
+                    if (!cardEl) return;
+                    if (idx === clampedIndex) {
+                        cardEl.classList.remove("hidden");
+                    } else {
+                        cardEl.classList.add("hidden");
+                    }
+                });
+            });
+
+            // อัปเดตข้อความระบุหน้าปัจจุบัน
+            const pageLabel = `หน้า ${clampedIndex + 1} / ${EXAM_PAGES.length} • ${activePage.title}`;
+            const badgeEl = document.getElementById("currentPageBadge");
+            if (badgeEl) badgeEl.textContent = pageLabel;
+
+            const summaryEl = document.getElementById("paginationSummaryText");
+            if (summaryEl) {
+                summaryEl.textContent = `หน้า ${clampedIndex + 1} จาก ${EXAM_PAGES.length} • ${activePage.title}`;
+            }
+
+            // อัปเดตปุ่มหน้าก่อนหน้า / หน้าถัดไป / การ์ดส่งคำตอบ
+            const prevBtn = document.getElementById("prevPageBtn");
+            const nextBtn = document.getElementById("nextPageBtn");
+            const lastPageReviewHintBtn = document.getElementById("lastPageReviewHintBtn");
+            const quickSubmitWrap = document.getElementById("quickSubmitWrap");
+            const submitExamCard = document.getElementById("submitExamCard");
+
+            if (prevBtn) prevBtn.disabled = clampedIndex === 0;
+            if (nextBtn) nextBtn.classList.toggle("hidden", isLastPage);
+            if (lastPageReviewHintBtn) lastPageReviewHintBtn.classList.toggle("hidden", !isLastPage);
+            if (quickSubmitWrap) quickSubmitWrap.classList.toggle("hidden", isLastPage);
+            if (submitExamCard) submitExamCard.classList.toggle("hidden", !isLastPage);
+
+            updateProgress();
+
+            if (!options.skipScroll) {
+                if (options.targetCardId) {
+                    const targetEl = document.getElementById(options.targetCardId);
+                    if (targetEl) {
+                        targetEl.scrollIntoView({ behavior: "smooth", block: "start" });
+                        return;
+                    }
+                }
+                const headerEl = activePage.part === 1 ? part1Header : part2Header;
+                if (headerEl) {
+                    headerEl.scrollIntoView({ behavior: "smooth", block: "start" });
+                } else {
+                    window.scrollTo({ top: 0, behavior: "smooth" });
+                }
+            }
+        }
+
+        function goToPrevPage() {
+            if (examState.currentPage > 0) {
+                goToExamPage(examState.currentPage - 1);
+            }
+        }
+
+        function goToNextPage() {
+            if (examState.currentPage < EXAM_PAGES.length - 1) {
+                goToExamPage(examState.currentPage + 1);
+            }
+        }
+
+        // สร้างและอัปเดตปุ่มเลือกหมายเลขหน้า 1-7
+        function updatePageButtonsUI() {
+            const container = document.getElementById("pageNumberButtons");
+            if (!container) return;
+
+            container.innerHTML = EXAM_PAGES.map((page, idx) => {
+                const isActive = idx === examState.currentPage;
+                const isComplete = isExamPageComplete(idx);
+                let btnClass = "border-slate-200 bg-white text-slate-600 hover:border-blue-400";
+
+                if (isActive) {
+                    btnClass = page.part === 2
+                        ? "border-emerald-600 bg-emerald-600 text-white shadow-sm"
+                        : "border-blue-600 bg-blue-600 text-white shadow-sm";
+                } else if (isComplete) {
+                    btnClass = "border-emerald-300 bg-emerald-50 text-emerald-700 hover:border-emerald-500";
+                }
+
+                return `<button type="button" onclick="goToExamPage(${idx})" title="${escapeHTML(page.title)}"
+                    class="min-w-[2.1rem] h-8 px-2 rounded-xl text-xs font-heading font-bold border transition ${btnClass}">
+                    ${idx + 1}
+                </button>`;
+            }).join("");
+        }
+
         function scrollToCard(cardId) {
+            const targetPage = getPageIndexForCard(cardId);
+            if (targetPage !== examState.currentPage) {
+                goToExamPage(targetPage, { targetCardId: cardId });
+                return;
+            }
             const el = document.getElementById(cardId);
             if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
         }
@@ -1864,31 +2062,40 @@ function testWrite() {
         // อัปเดตความคืบหน้าและสีปุ่มสารบัญ
         function updateProgress() {
             let done = 0;
+            const activePage = EXAM_PAGES[examState.currentPage] || EXAM_PAGES[0];
+
             part1Questions.forEach((q) => {
                 const answered = document.querySelector(`input[name="q${q.id}"]:checked`) !== null;
                 const btn = document.getElementById(`nav-q${q.id}`);
+                const isOnCurrentPage = activePage.qNums.includes(q.id);
+                const ringClass = isOnCurrentPage ? " ring-2 ring-indigo-500 ring-offset-1" : "";
+
                 if (answered) {
                     done++;
-                    btn.className = "w-8 h-8 rounded-lg text-xs font-heading font-semibold border border-blue-600 bg-blue-600 text-white transition";
+                    btn.className = `w-8 h-8 rounded-lg text-xs font-heading font-semibold border border-blue-600 bg-blue-600 text-white transition${ringClass}`;
                 } else {
-                    btn.className = "w-8 h-8 rounded-lg text-xs font-heading font-semibold border border-slate-200 bg-slate-100 text-slate-600 hover:border-blue-400 transition";
+                    btn.className = `w-8 h-8 rounded-lg text-xs font-heading font-semibold border border-slate-200 bg-slate-100 text-slate-600 hover:border-blue-400 transition${ringClass}`;
                 }
             });
 
             [1, 2, 3].forEach((n) => {
                 const ok = isPart2Complete(n);
                 const btn = document.getElementById(`nav-p2q${n}`);
+                const isOnCurrentPage = activePage.p2Nums.includes(n);
+                const ringClass = isOnCurrentPage ? " ring-2 ring-indigo-500 ring-offset-1" : "";
+
                 if (ok) {
                     done++;
-                    btn.className = "px-2 h-8 rounded-lg text-xs font-heading font-semibold border border-emerald-600 bg-emerald-600 text-white transition";
+                    btn.className = `px-2 h-8 rounded-lg text-xs font-heading font-semibold border border-emerald-600 bg-emerald-600 text-white transition${ringClass}`;
                 } else {
-                    btn.className = "px-2 h-8 rounded-lg text-xs font-heading font-semibold border border-slate-200 bg-slate-100 text-slate-600 hover:border-emerald-400 transition";
+                    btn.className = `px-2 h-8 rounded-lg text-xs font-heading font-semibold border border-slate-200 bg-slate-100 text-slate-600 hover:border-emerald-400 transition${ringClass}`;
                 }
             });
 
             const pct = Math.round((done / 27) * 100);
             document.getElementById("progressCountText").textContent = `${done} / 27 ข้อ`;
             document.getElementById("progressBarFill").style.width = `${pct}%`;
+            updatePageButtonsUI();
         }
 
         /* =========================================================================
@@ -1911,6 +2118,7 @@ function testWrite() {
             examState.remainingSeconds = EXAM_DURATION_SECONDS;
             examState.submitted = false;
             examState.isExamActive = true;
+            examState.currentPage = 0;
             examState.switchCount = 0;
             examState.switchLogs = [];
             examState.isAwayFromExam = false;
@@ -3319,6 +3527,7 @@ function testWrite() {
             clearInterval(examState.timerInterval);
             examState.submitted = false;
             examState.isExamActive = false;
+            examState.currentPage = 0;
             examState.switchCount = 0;
             examState.switchLogs = [];
             examState.isAwayFromExam = false;
