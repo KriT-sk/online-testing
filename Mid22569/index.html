@@ -367,24 +367,25 @@
 
                 <!-- ปุ่มส่งคำตอบแบบย่อเมื่อนักเรียนย้อนกลับมาตรวจทานหน้าก่อนหน้า -->
                 <div id="quickSubmitWrap" class="pt-2 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
-                    <span>หากย้อนกลับมาตรวจสอบคำตอบครบทุกข้อแล้ว สามารถกดส่งคำตอบได้ทันที</span>
-                    <button type="button" onclick="openSubmitConfirmModal()"
-                        class="px-4 py-2 rounded-xl border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-heading font-semibold text-xs transition shrink-0">
+                    <span id="quickSubmitStatusText" class="text-amber-700 font-medium">ต้องตอบให้ครบทุกข้อจึงจะกดส่งได้ (ยังเหลืออีก 27 ข้อ)</span>
+                    <button type="button" id="quickSubmitBtn" onclick="openSubmitConfirmModal()" disabled
+                        class="px-4 py-2 rounded-xl border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 disabled:border-slate-200 disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed text-emerald-700 font-heading font-semibold text-xs transition shrink-0">
                         ตรวจสอบและส่งคำตอบ
                     </button>
                 </div>
             </div>
 
-            <!-- ปุ่มส่งคำตอบด้านล่าง (แสดงเด่นชัดในหน้าสุดท้าย) -->
-            <div id="submitExamCard" class="hidden bg-white rounded-3xl border border-emerald-200 p-6 text-center shadow-sm space-y-3">
-                <p class="text-sm text-slate-600">นี่คือหน้าสุดท้ายของแบบทดสอบ กรุณาตรวจสอบคำตอบทุกหน้าให้ครบถ้วนก่อนกดส่ง เมื่อกดส่งแล้วระบบจะตรวจคะแนนและบันทึกผลไปยัง Google Sheet ทันที</p>
-                <button type="button" onclick="openSubmitConfirmModal()"
-                    class="w-full sm:w-auto px-10 py-3.5 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-heading font-bold text-base shadow-md hover:shadow-lg transition inline-flex items-center justify-center gap-2">
+            <!-- ปุ่มส่งคำตอบด้านล่าง (แสดงเด่นชัดในหน้าสุดท้าย และกดได้เมื่อตอบครบทุกข้อ) -->
+            <div id="submitExamCard" class="hidden bg-white rounded-3xl border border-slate-200 p-6 text-center shadow-sm space-y-3">
+                <p class="text-sm text-slate-600">นี่คือหน้าสุดท้ายของแบบทดสอบ กรุณาตอบคำตอบให้ครบทุกข้อทั้งตอนที่ 1 และตอนที่ 2 ปุ่มส่งคำตอบจึงจะเปิดให้กดส่งได้</p>
+                <div id="submitMissingNotice" class="hidden max-w-2xl mx-auto bg-amber-50 border border-amber-200 text-amber-800 rounded-2xl p-3.5 text-xs leading-relaxed"></div>
+                <button type="button" id="mainSubmitBtn" onclick="openSubmitConfirmModal()" disabled
+                    class="w-full sm:w-auto px-10 py-3.5 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 disabled:from-slate-300 disabled:to-slate-300 disabled:text-slate-500 disabled:shadow-none disabled:cursor-not-allowed text-white font-heading font-bold text-base shadow-md hover:shadow-lg transition inline-flex items-center justify-center gap-2">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                     </svg>
-                    <span>ส่งคำตอบและตรวจคะแนน</span>
+                    <span id="mainSubmitBtnText">ส่งคำตอบและตรวจคะแนน (เหลืออีก 27 ข้อ)</span>
                 </button>
             </div>
         </section>
@@ -2097,6 +2098,64 @@ function testWrite() {
             document.getElementById("progressCountText").textContent = `${done} / 27 ข้อ`;
             document.getElementById("progressBarFill").style.width = `${pct}%`;
             updatePageButtonsUI();
+            updateSubmitButtonsState();
+        }
+
+        // ค้นหารายการข้อสอบที่ยังไม่ได้ตอบ (ตอนที่ 1 และ ตอนที่ 2)
+        function getMissingQuestions() {
+            const missingP1 = part1Questions
+                .filter(q => !document.querySelector(`input[name="q${q.id}"]:checked`))
+                .map(q => q.id);
+            const missingP2 = [1, 2, 3].filter(n => !isPart2Complete(n));
+            return {
+                missingP1,
+                missingP2,
+                totalMissing: missingP1.length + missingP2.length
+            };
+        }
+
+        // เปิด/ปิดปุ่มส่งคำตอบให้กดได้เฉพาะเมื่อตอบครบทุกข้อแล้วเท่านั้น
+        function updateSubmitButtonsState() {
+            const { missingP1, missingP2, totalMissing } = getMissingQuestions();
+            const isComplete = totalMissing === 0;
+
+            const mainBtn = document.getElementById("mainSubmitBtn");
+            const mainBtnText = document.getElementById("mainSubmitBtnText");
+            const quickBtn = document.getElementById("quickSubmitBtn");
+            const quickStatus = document.getElementById("quickSubmitStatusText");
+            const missingNotice = document.getElementById("submitMissingNotice");
+            const submitCard = document.getElementById("submitExamCard");
+
+            if (mainBtn) mainBtn.disabled = !isComplete;
+            if (quickBtn) quickBtn.disabled = !isComplete;
+
+            if (submitCard) {
+                submitCard.classList.toggle("border-emerald-200", isComplete);
+                submitCard.classList.toggle("border-slate-200", !isComplete);
+            }
+
+            if (isComplete) {
+                if (mainBtnText) mainBtnText.textContent = "ส่งคำตอบและตรวจคะแนน";
+                if (quickStatus) {
+                    quickStatus.textContent = "ตอบครบทั้ง 27 ข้อแล้ว สามารถกดส่งคำตอบได้ทันที";
+                    quickStatus.className = "text-emerald-700 font-semibold";
+                }
+                if (missingNotice) missingNotice.classList.add("hidden");
+            } else {
+                if (mainBtnText) mainBtnText.textContent = `ส่งคำตอบและตรวจคะแนน (เหลืออีก ${totalMissing} ข้อ)`;
+                if (quickStatus) {
+                    quickStatus.textContent = `ต้องตอบให้ครบทุกข้อจึงจะกดส่งได้ (ยังเหลืออีก ${totalMissing} ข้อ)`;
+                    quickStatus.className = "text-amber-700 font-medium";
+                }
+                if (missingNotice) {
+                    const missingBtns = [
+                        ...missingP1.map(id => `<button type="button" onclick="scrollToCard('card-q${id}')" class="px-2.5 py-1 rounded-lg bg-white border border-amber-300 hover:bg-amber-100 text-amber-900 font-semibold transition">ข้อ ${id}</button>`),
+                        ...missingP2.map(n => `<button type="button" onclick="scrollToCard('card-p2q${n}')" class="px-2.5 py-1 rounded-lg bg-white border border-amber-300 hover:bg-amber-100 text-amber-900 font-semibold transition">ตอนที่ 2 ข้อ ${n}</button>`)
+                    ];
+                    missingNotice.innerHTML = `<p class="font-semibold mb-2">ยังตอบไม่ครบอีก ${totalMissing} ข้อ (คลิกหมายเลขข้อเพื่อย้อนกลับไปตอบ):</p><div class="flex flex-wrap justify-center gap-1.5">${missingBtns.join("")}</div>`;
+                    missingNotice.classList.remove("hidden");
+                }
+            }
         }
 
         /* =========================================================================
@@ -2230,23 +2289,18 @@ function testWrite() {
         }
 
         function openSubmitConfirmModal() {
-            const missingP1 = part1Questions.filter(q => !document.querySelector(`input[name="q${q.id}"]:checked`)).map(q => q.id);
-            const missingP2 = [1, 2, 3].filter(n => !isPart2Complete(n)).map(n => `ตอนที่ 2 ข้อ ${n}`);
-            const warnEl = document.getElementById("unansweredWarning");
-            const msgEl = document.getElementById("submitConfirmMsg");
-
-            msgEl.textContent = `ผู้เข้าสอบ: ${examState.student.name} (${examState.student.className} เลขที่ ${examState.student.number}) ต้องการส่งคำตอบและตรวจคะแนนเลยหรือไม่?`;
-
-            if (missingP1.length > 0 || missingP2.length > 0) {
-                const parts = [];
-                if (missingP1.length > 0) parts.push(`ตอนที่ 1 ข้อที่ยังไม่ได้ตอบ: ${missingP1.join(", ")}`);
-                if (missingP2.length > 0) parts.push(`ตอนที่ 2 ที่ยังไม่ครบ: ${missingP2.join(", ")}`);
-                warnEl.innerHTML = `<strong>หมายเหตุ:</strong> คุณยังตอบไม่ครบทุกข้อ<br>${parts.join("<br>")}`;
-                warnEl.classList.remove("hidden");
-            } else {
-                warnEl.classList.add("hidden");
+            const { missingP1, missingP2, totalMissing } = getMissingQuestions();
+            if (totalMissing > 0) {
+                showToast(`กรุณาตอบคำตอบให้ครบทุกข้อก่อนส่ง (ยังเหลืออีก ${totalMissing} ข้อ)`, "error");
+                const firstMissingCard = missingP1.length > 0 ? `card-q${missingP1[0]}` : `card-p2q${missingP2[0]}`;
+                scrollToCard(firstMissingCard);
+                return;
             }
 
+            const warnEl = document.getElementById("unansweredWarning");
+            const msgEl = document.getElementById("submitConfirmMsg");
+            msgEl.textContent = `ผู้เข้าสอบ: ${examState.student.name} (${examState.student.className} เลขที่ ${examState.student.number}) ตอบครบทั้ง 27 ข้อเรียบร้อยแล้ว ต้องการส่งคำตอบและตรวจคะแนนเลยหรือไม่?`;
+            warnEl.classList.add("hidden");
             document.getElementById("submitConfirmModal").classList.remove("hidden");
         }
 
@@ -2255,6 +2309,12 @@ function testWrite() {
         }
 
         function confirmSubmitExam() {
+            const { totalMissing } = getMissingQuestions();
+            if (totalMissing > 0) {
+                closeSubmitConfirmModal();
+                showToast(`กรุณาตอบคำตอบให้ครบทุกข้อก่อนส่ง (ยังเหลืออีก ${totalMissing} ข้อ)`, "error");
+                return;
+            }
             closeSubmitConfirmModal();
             gradeAndSubmitExam("normal");
         }
