@@ -1,7 +1,7 @@
 /* =========================================================================
    js/exam-core.js
-   ระบบหลัก: ตัวแปรกลาง, แบ่งหน้าอัตโนมัติ, แสดงข้อสอบ, จับเวลา,
-            บันทึก/กู้คืนเซสชัน, ตรวจคะแนน, หน้าเฉลย และเริ่มต้นระบบ
+   ระบบหลัก: ตัวแปรกลาง, สวิตช์เปิด-ปิดข้อสอบ, แบ่งหน้าอัตโนมัติ, แสดงข้อสอบ,
+            จับเวลา, บันทึก/กู้คืนเซสชัน, ตรวจคะแนน, หน้าเฉลย และเริ่มต้นระบบ
    ========================================================================= */
 
 const EXAM_DATA = window.EXAM_DATA;
@@ -66,6 +66,13 @@ const examState = {
     orientationCooldownUntil: 0,
     lastOrientationAngle: 0,
     baselineViewport: null,
+    isFullscreenExitActive: false,
+    fullscreenExitStartTime: null,
+    fullscreenExitStartTimeStr: "",
+    fullscreenViolationRecorded: false,
+    fullscreenLogIndex: -1,
+    fullscreenGraceTimer: null,
+    fullscreenCountdownInterval: null,
     submitReason: "normal",
     part1ChoiceOrders: {},
     part2OptionOrders: {},
@@ -243,7 +250,7 @@ function hydrateExamMetadata() {
     }
     instructions.push(`แบบทดสอบแบ่งออกเป็น <strong>${EXAM_PAGES.length} หน้า (หน้าละ ${p1PerPage} ข้อ)</strong> นักเรียนสามารถเปลี่ยนหน้าและคลิกกลับไปตรวจสอบหรือแก้ไขคำตอบได้ทุกข้อก่อนกดส่ง`);
     instructions.push(`เมื่อกดส่งคำตอบ ระบบจะตรวจคะแนนอัตโนมัติและส่งผลคะแนนไปยัง Google Sheet ของครูผู้สอนทันที`);
-    instructions.push(`<span class="text-rose-700 font-medium"><strong>ระบบป้องกันการทุจริตและป้องกันการรีเฟรช:</strong> ห้ามรีเฟรชหน้าจอ กดย้อนกลับ สลับแท็บ เปลี่ยนหน้าต่าง สลับแอป <strong>เปิดโหมดแบ่งหน้าจอ (Split-Screen) หรือหน้าต่างลอย (Floating Window)</strong> ขณะทำข้อสอบ (อนุญาตสลับ/แบ่งหน้าจอไม่เกิน <strong>${MAX_ALLOWED_SWITCHES} ครั้ง</strong> ผ่อนผัน <strong>${GRACE_PERIOD_SECONDS} วินาที</strong>) หากเกินกำหนด ระบบจะ<strong>สิ้นสุดการสอบและส่งคะแนนพร้อมบันทึกพฤติกรรมให้ครูทันที</strong> และหากรีเฟรชหน้าจอ ระบบจะกู้คืนเวลาสอบและคำตอบเดิมต่อทันทีโดยไม่รีเซ็ตเวลา</span>`);
+    instructions.push(`<span class="text-rose-700 font-medium"><strong>ระบบป้องกันการทุจริตและโหมดเต็มหน้าจอ:</strong> ห้ามรีเฟรชหน้าจอ กดย้อนกลับ สลับแท็บ เปลี่ยนหน้าต่าง สลับแอป <strong>ออกจากโหมดเต็มหน้าจอ (Fullscreen)</strong> เปิดโหมดแบ่งหน้าจอ (Split-Screen) หรือเปิดแอปลอยขณะทำข้อสอบ (อนุญาตไม่เกิน <strong>${MAX_ALLOWED_SWITCHES} ครั้ง</strong> ผ่อนผัน <strong>${GRACE_PERIOD_SECONDS} วินาที</strong>) หากเกินกำหนด ระบบจะ<strong>สิ้นสุดการสอบและส่งคะแนนพร้อมบันทึกพฤติกรรมให้ครูทันที</strong></span>`);
 
     document.getElementById("introInstructionsList").innerHTML = instructions.map(line => `<li>${line}</li>`).join("");
 
@@ -259,7 +266,7 @@ function hydrateExamMetadata() {
     document.getElementById("reviewPart2Wrap").classList.toggle("hidden", part2Questions.length === 0);
 
     document.getElementById("antiCheatBadge").title =
-        `จำนวนครั้งที่สลับหน้าจอ แบ่งหน้าจอ หรือเปิดหน้าต่างลอย (ไม่เกิน ${MAX_ALLOWED_SWITCHES} ครั้ง • ผ่อนผัน ${GRACE_PERIOD_SECONDS} วินาที)`;
+        `จำนวนครั้งที่สลับหน้าจอ ออกจากเต็มจอ แบ่งหน้าจอ หรือเปิดแอปลอย (ไม่เกิน ${MAX_ALLOWED_SWITCHES} ครั้ง • ผ่อนผัน ${GRACE_PERIOD_SECONDS} วินาที)`;
     document.getElementById("antiCheatBadgeText").textContent = `สลับหน้าจอ: 0/${MAX_ALLOWED_SWITCHES}`;
 }
 
@@ -399,6 +406,7 @@ function tryResumeActiveSession() {
     requestWakeLock();
     startSplitScreenMonitor();
     evaluateSplitScreenState();
+    requireFullscreenPrompt(false);
     showToast(`ตรวจพบการรีเฟรชหน้าจอ (ครั้งที่ ${examState.refreshCount}) — ระบบกู้คืนเวลาสอบและคำตอบเดิมให้แล้ว`, "error");
     return true;
 }
@@ -852,6 +860,7 @@ function startExam(event) {
     examState.awayStartTime = null;
     examState.activeLogIndex = -1;
     stopSplitScreenMonitor();
+    clearFullscreenGuard();
     examState.orientationCooldownUntil = 0;
     examState.lastOrientationAngle = getScreenOrientationAngle();
     examState.baselineViewport = {
@@ -885,6 +894,7 @@ function startExam(event) {
     startTimer();
     requestWakeLock();
     startSplitScreenMonitor();
+    enterExamFullscreen();
     evaluateSplitScreenState();
     window.scrollTo({ top: 0, behavior: "smooth" });
 }
@@ -984,6 +994,8 @@ function gradeAndSubmitExam(reason = "normal") {
     clearInterval(examState.timerInterval);
     clearAwayTimers();
     stopSplitScreenMonitor();
+    clearFullscreenGuard();
+    exitExamFullscreen();
     releaseWakeLock();
     clearExamWatermark();
     clearActiveSession();
@@ -1269,6 +1281,8 @@ function resetExam() {
     examState.awayStartTime = null;
     examState.activeLogIndex = -1;
     stopSplitScreenMonitor();
+    clearFullscreenGuard();
+    exitExamFullscreen();
     examState.lastOrientationAngle = getScreenOrientationAngle();
     examState.baselineViewport = null;
     releaseWakeLock();
@@ -1294,7 +1308,7 @@ function resetExam() {
 }
 
 /* -------------------------------------------------------------------------
-   7. เริ่มต้นระบบเมื่อโหลดหน้าเว็บเสร็จ
+   7. หน้าจอปิดระบบสอบ และเริ่มต้นระบบเมื่อโหลดหน้าเว็บเสร็จ
    ------------------------------------------------------------------------- */
 function showExamClosedScreen() {
     document.getElementById("introSection").classList.add("hidden");
