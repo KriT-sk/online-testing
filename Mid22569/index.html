@@ -3,9 +3,6 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-    <meta http-equiv="Pragma" content="no-cache">
-    <meta http-equiv="Expires" content="0">
     <title>แบบทดสอบออนไลน์</title>
     <!-- โหลด Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -711,40 +708,10 @@
     <!-- แถบแจ้งเตือนแบบ Toast -->
     <div id="toastBox" class="hidden fixed bottom-5 right-5 z-50 max-w-sm px-4 py-3 rounded-2xl shadow-xl border text-sm font-medium transition-all"></div>
 
-     <!-- โหลดไฟล์ข้อสอบและระบบย่อยตามลำดับ พร้อมเติม timestamp กันแคชอัตโนมัติ -->
-    <script>
-        (function () {
-            const bust = Date.now();
-            const scripts = [
-                `exam-k22102.js?t=${bust}`,
-                `js/exam-core.js?t=${bust}`,
-                `js/anti-cheat.js?t=${bust}`,
-                `js/sheet-sync.js?t=${bust}`
-            ];
-
-            function startWhenReady() {
-                if (typeof window.initExamApp !== "function") return;
-                if (document.readyState === "loading") {
-                    document.addEventListener("DOMContentLoaded", window.initExamApp, { once: true });
-                } else {
-                    window.initExamApp();
-                }
-            }
-
-            function loadNext(index) {
-                if (index >= scripts.length) {
-                    startWhenReady();
-                    return;
-                }
-                const s = document.createElement("script");
-                s.src = scripts[index];
-                s.onload = () => loadNext(index + 1);
-                s.onerror = () => loadNext(index + 1); // หากไฟล์ข้อสอบหาย ให้โหลดระบบต่อเพื่อแสดงหน้าแจ้งเตือน
-                document.body.appendChild(s);
-            }
-
-            loadNext(0);
-        })();
-    </script>
+    <!-- โหลดไฟล์ข้อสอบและระบบย่อยตามลำดับ -->
+    <script src="exam-k22102.js?v=1"></script>
+    <script src="js/exam-core.js?v=1"></script>
+    <script src="js/anti-cheat.js?v=1"></script>
+    <script src="js/sheet-sync.js?v=1"></script>
 </body>
 </html>
