@@ -1,1 +1,1854 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>แบบทดสอบออนไลน์ (10 ข้อ) • โรงเรียนวีรวัฒน์โยธิน</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- ฟอนต์ภาษาไทย Prompt และ Sarabun -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Sarabun', 'Inter', 'sans-serif'],
+                        heading: ['Prompt', 'Sarabun', 'sans-serif']
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        body {
+            font-family: 'Sarabun', 'Inter', sans-serif;
+            background-color: #f1f5f9;
+            color: #0f172a;
+            -webkit-tap-highlight-color: transparent;
+            overflow-x: hidden;
+        }
+        /* สไตล์เมื่อเลือกตัวเลือกปรนัย */
+        .choice-card input[type="radio"]:checked + .choice-box {
+            border-color: #2563eb;
+            background-color: #eff6ff;
+            box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.2);
+        }
+        .choice-card input[type="radio"]:checked + .choice-box .choice-badge {
+            background-color: #2563eb;
+            color: #ffffff;
+            border-color: #2563eb;
+        }
+        .choice-card input[type="radio"]:focus-visible + .choice-box {
+            outline: 2px solid #3b82f6;
+            outline-offset: 2px;
+        }
+        /* ป้องกันการลากคลุมดำข้อความระหว่างทำข้อสอบ */
+        .exam-protected {
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+        }
+        .exam-protected input,
+        .exam-protected textarea,
+        .exam-protected select {
+            user-select: text;
+            -webkit-user-select: text;
+        }
+        /* แอนิเมชันนุ่มนวลสำหรับหน้าต่างและคำถาม */
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .fade-in-up {
+            animation: fadeInUp 0.22s ease-out;
+        }
+        /* แอนิเมชันกะพริบเตือนเมื่อเวลาสอบใกล้หมด */
+        @keyframes pulseAlert {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.04); }
+        }
+        .timer-urgent {
+            animation: pulseAlert 1s ease-in-out infinite;
+        }
+        /* ซ่อนเนื้อหาเมื่อสั่งพิมพ์หน้าเว็บ */
+        @media print {
+            body { display: none !important; }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
 
+    <!-- ลายน้ำระบุตัวตนนักเรียน (แสดงเฉพาะขณะกำลังทำข้อสอบ) -->
+    <div id="examWatermark" aria-hidden="true" class="hidden fixed inset-0 z-30 pointer-events-none overflow-hidden select-none"></div>
+
+    <!-- ม่านดำชั่วคราวป้องกันการบันทึกหน้าจอ / ปัด 3 นิ้ว / พักแอป -->
+    <div id="privacyShield" aria-hidden="true" class="hidden fixed inset-0 z-[70] bg-slate-950 text-white flex flex-col items-center justify-center p-6 text-center select-none">
+        <div class="w-14 h-14 rounded-2xl bg-slate-800 border border-slate-700 flex items-center justify-center mb-4">
+            <svg class="w-7 h-7 text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+            </svg>
+        </div>
+        <p class="font-heading font-bold text-xl">ไม่อนุญาตให้บันทึกหรือออกจากหน้าข้อสอบ</p>
+        <p class="text-slate-400 text-sm mt-1.5 max-w-sm">เนื้อหาแบบทดสอบถูกซ่อนชั่วคราวเพื่อป้องกันการคัดลอกหรือสลับหน้าจอ</p>
+    </div>
+
+    <!-- ม่านบังข้อสอบเมื่อตรวจพบโหมดแบ่งหน้าจอ (Split-Screen) / หน้าต่างลอย (Floating Window) -->
+    <div id="splitScreenOverlay" aria-hidden="true" class="hidden fixed inset-0 z-[75] bg-slate-950/95 backdrop-blur-md text-white flex items-center justify-center p-5 select-none">
+        <div class="w-full max-w-md bg-slate-900 border border-rose-500/40 rounded-3xl p-6 text-center space-y-4 shadow-2xl fade-in-up">
+            <div class="w-14 h-14 mx-auto rounded-2xl bg-rose-500/20 border border-rose-400/40 flex items-center justify-center">
+                <svg class="w-7 h-7 text-rose-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+                </svg>
+            </div>
+            <h3 id="splitScreenTitle" class="font-heading font-bold text-xl text-white">ตรวจพบโหมดแบ่งหน้าจอ / หน้าต่างลอย!</h3>
+            <p class="text-slate-300 text-sm leading-relaxed">
+                กรุณาปิดโหมดแบ่งหน้าจอหรือหน้าต่างลอย แล้วขยายกลับมาเป็น<strong>เต็มหน้าจอทันที</strong>
+            </p>
+            <div id="splitScreenStatusBanner" class="rounded-2xl p-3.5 bg-amber-500/15 border border-amber-400/40 text-amber-300 font-heading font-bold text-sm">
+                กรุณากลับสู่เต็มหน้าจอภายใน 5 วินาที
+            </div>
+            <button type="button" onclick="handleManualSplitScreenRecheck()" class="w-full py-3.5 px-5 rounded-2xl bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-heading font-semibold text-sm transition">
+                ขยายเต็มหน้าจอแล้ว (ตรวจสอบอีกครั้ง)
+            </button>
+        </div>
+    </div>
+
+    <!-- แถบหัวข้อด้านบน -->
+    <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm">
+        <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+                <!-- แตะโลโก้ "ว.ธ." ติดกัน 3 ครั้ง เพื่อเปิดเมนูลับครูผู้สอน (รหัส K4644) -->
+                <div onclick="handleTeacherSecretTap()" role="presentation" class="w-10 h-10 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white flex items-center justify-center font-heading font-bold text-base shadow-sm shrink-0 select-none cursor-default">
+                    ว.ธ.
+                </div>
+                <div class="min-w-0">
+                    <h1 class="font-heading font-bold text-slate-900 text-sm sm:text-base truncate">แบบทดสอบออนไลน์ (10 ข้อ)</h1>
+                    <p class="text-xs text-slate-500 truncate">โรงเรียนวีรวัฒน์โยธิน • ระบบตรวจและบันทึกคะแนนอัตโนมัติ</p>
+                </div>
+            </div>
+
+            <!-- ป้ายนับครั้งการสลับ/แบ่งหน้าจอ และนาฬิกาจับเวลา -->
+            <div class="flex items-center gap-2 shrink-0">
+                <div id="antiCheatBadge" class="hidden items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-100 border border-slate-200 text-slate-700 font-heading font-semibold text-xs sm:text-sm transition-colors">
+                    <span id="antiCheatBadgeDot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                    <span id="antiCheatBadgeText">สลับจอ: 0/3</span>
+                </div>
+                <div id="timerBadge" class="hidden items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 font-heading font-semibold text-sm transition-colors">
+                    <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    <span id="timerText">60:00</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- พื้นที่เนื้อหาหลัก -->
+    <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-6 sm:py-8">
+
+        <!-- 1. หน้ากรอกข้อมูลและชี้แจงกติกาก่อนเริ่มสอบ -->
+        <section id="introSection" class="max-w-2xl mx-auto fade-in-up">
+            <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="bg-gradient-to-br from-blue-700 via-blue-800 to-indigo-900 text-white p-6 sm:p-8 text-center">
+                    <span class="inline-block px-3 py-1 rounded-full bg-white/15 border border-white/20 text-xs font-medium text-blue-50 mb-3">
+                        ระบบแบบทดสอบออนไลน์
+                    </span>
+                    <h2 class="font-heading text-xl sm:text-2xl font-bold">โรงเรียนวีรวัฒน์โยธิน</h2>
+                    <p class="text-blue-100 text-sm mt-1">ข้อสอบปรนัย 4 ตัวเลือก จำนวน 10 ข้อ • คะแนนเต็ม 10 คะแนน</p>
+                </div>
+
+                <div class="p-6 sm:p-8 space-y-6">
+                    <!-- กติกาการสอบโดยย่อ -->
+                    <div class="rounded-2xl bg-slate-50 border border-slate-200 p-4 space-y-2.5 text-sm text-slate-700">
+                        <p class="font-heading font-bold text-slate-900 flex items-center gap-2">
+                            <svg class="w-4 h-4 text-blue-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            กติกาและข้อควรปฏิบัติในการสอบ
+                        </p>
+                        <ul class="space-y-1.5 text-xs sm:text-sm list-disc list-inside text-slate-600 leading-relaxed">
+                            <li>แบ่งแสดงข้อสอบ <strong>หน้าละ 4 ข้อ (รวม 3 หน้า)</strong> ย้อนกลับแก้ไขได้ทุกข้อ</li>
+                            <li>ระบบ<strong>สุ่มลำดับตัวเลือก</strong>ใหม่ทุกครั้ง และปุ่มส่งจะเปิดเมื่อตอบครบทั้ง 10 ข้อ</li>
+                            <li><strong>ห้ามสลับแอป / เปลี่ยนแท็บ / แบ่งหน้าจอ</strong> (ผ่อนผันครั้งละ 5 วินาที อนุญาตไม่เกิน <strong>3 ครั้ง</strong>) หากเกินระบบจะยุติการสอบและส่งคะแนนทันที</li>
+                            <li>แนะนำให้<strong>ปิดโหมดประหยัดพลังงาน</strong>บนมือถือ เพื่อป้องกันหน้าจอดับอัตโนมัติระหว่างสอบ</li>
+                        </ul>
+                    </div>
+
+                    <!-- ฟอร์มกรอกข้อมูลนักเรียน -->
+                    <form id="studentForm" onsubmit="startExam(event)" class="space-y-4">
+                        <div>
+                            <label for="studentName" class="block text-sm font-semibold text-slate-700 mb-1.5">ชื่อ - นามสกุล *</label>
+                            <input type="text" id="studentName" required maxlength="100" placeholder="เช่น เด็กชายรักเรียน ขยันยิ่ง" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none transition">
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label for="studentClass" class="block text-sm font-semibold text-slate-700 mb-1.5">ระดับชั้น / ห้อง *</label>
+                                <select id="studentClass" required class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-white text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none transition">
+                                    <option value="">-- เลือกห้องเรียน --</option>
+                                    <option value="ม.2/1">ม.2/1</option>
+                                    <option value="ม.2/2">ม.2/2</option>
+                                    <option value="ม.2/3">ม.2/3</option>
+                                    <option value="ม.2/4">ม.2/4</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="studentNumber" class="block text-sm font-semibold text-slate-700 mb-1.5">เลขที่ *</label>
+                                <input type="number" id="studentNumber" required min="1" max="60" placeholder="1 - 60" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none transition">
+                            </div>
+                        </div>
+                        <button type="submit" class="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 active:scale-[0.99] text-white font-heading font-semibold text-base shadow-md shadow-blue-200 transition">
+                            เริ่มทำแบบทดสอบ
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. หน้าทำแบบทดสอบ -->
+        <section id="examSection" class="hidden exam-protected space-y-5 fade-in-up">
+            <!-- แถบข้อมูลผู้สอบ ความคืบหน้า และสารบัญข้อสอบ -->
+            <div class="bg-white rounded-3xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div class="min-w-0">
+                        <p id="displayStudentName" class="font-heading font-semibold text-slate-900 truncate"></p>
+                        <p id="displayStudentMeta" class="text-xs text-slate-500"></p>
+                    </div>
+                    <div class="text-right shrink-0">
+                        <p id="progressCountText" class="font-heading font-bold text-blue-600 text-sm">0 / 10 ข้อ</p>
+                        <p id="currentPageBadge" class="text-xs font-heading font-semibold text-indigo-600">หน้า 1 / 3 • ข้อ 1–4</p>
+                    </div>
+                </div>
+                <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                    <div id="progressBarFill" class="h-full bg-gradient-to-r from-blue-500 to-indigo-600 rounded-full transition-all duration-300" style="width: 0%"></div>
+                </div>
+                <div id="questionNavigator" class="flex flex-wrap gap-2"></div>
+            </div>
+
+            <!-- หัวข้อชุดแบบทดสอบ -->
+            <div id="part1Header" class="bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-2xl px-5 py-4 shadow-sm">
+                <h2 class="font-heading font-bold text-base sm:text-lg">แบบทดสอบปรนัย 4 ตัวเลือก</h2>
+                <p class="text-blue-100 text-xs sm:text-sm mt-0.5">จำนวน 10 ข้อ รวม 10 คะแนน — แบ่งแสดงหน้าละ 4 ข้อ (แตะหมายเลขข้อด้านบนเพื่อย้อนตรวจได้)</p>
+            </div>
+
+            <!-- พื้นที่รายการคำถาม -->
+            <div id="part1Container" class="space-y-4"></div>
+
+            <!-- แถบเปลี่ยนหน้าและส่งคำตอบด่วน -->
+            <div id="examPaginationCard" class="bg-white rounded-3xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                    <p id="paginationSummaryText" class="font-heading font-bold text-slate-800 text-sm">หน้า 1 จาก 3 • ข้อ 1–4</p>
+                    <div id="pageNumberButtons" class="flex flex-wrap gap-1.5"></div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <button type="button" id="prevPageBtn" onclick="goToPrevPage()" class="py-3 px-4 rounded-2xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 font-heading font-semibold text-sm transition disabled:opacity-40 disabled:cursor-not-allowed">
+                        ← หน้าก่อนหน้า
+                    </button>
+                    <button type="button" id="nextPageBtn" onclick="goToNextPage()" class="py-3 px-4 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-heading font-semibold text-sm transition">
+                        หน้าถัดไป →
+                    </button>
+                    <button type="button" id="lastPageReviewHintBtn" onclick="goToExamPage(0)" class="hidden py-3 px-4 rounded-2xl border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-700 font-heading font-semibold text-sm transition">
+                        กลับไปตรวจหน้า 1
+                    </button>
+                </div>
+                <div id="quickSubmitWrap" class="pt-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                    <span id="quickSubmitStatusText" class="text-amber-700 font-medium">ต้องตอบให้ครบทุกข้อจึงจะกดส่งได้</span>
+                    <button type="button" id="quickSubmitBtn" onclick="openSubmitConfirmModal()" disabled class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-heading font-semibold transition disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed">
+                        ตรวจสอบและส่งคำตอบ
+                    </button>
+                </div>
+            </div>
+
+            <!-- การ์ดส่งคำตอบหน้าสุดท้าย -->
+            <div id="submitExamCard" class="hidden bg-white rounded-3xl border border-slate-200 p-6 text-center shadow-sm space-y-4">
+                <div id="submitMissingNotice" class="hidden max-w-2xl mx-auto bg-amber-50 border border-amber-200 text-amber-800 rounded-2xl p-3.5 text-xs sm:text-sm leading-relaxed"></div>
+                <button type="button" id="mainSubmitBtn" onclick="openSubmitConfirmModal()" disabled class="w-full sm:w-auto px-10 py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-heading font-bold text-base shadow-md shadow-emerald-200 transition disabled:bg-slate-300 disabled:text-slate-500 disabled:shadow-none disabled:cursor-not-allowed">
+                    <span id="mainSubmitBtnText">ส่งคำตอบและตรวจคะแนน</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- 3. หน้าสรุปผลคะแนนสอบ (ไม่แสดงปุ่ม CSV, ทำใหม่ หรือดูเฉลยต่อนักเรียน) -->
+        <section id="resultSection" class="hidden max-w-3xl mx-auto fade-in-up">
+            <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="bg-gradient-to-br from-blue-700 via-blue-800 to-indigo-800 text-white p-6 sm:p-8 text-center">
+                    <div class="w-14 h-14 mx-auto rounded-2xl bg-white/15 border border-white/20 flex items-center justify-center mb-3">
+                        <svg class="w-8 h-8 text-emerald-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                        </svg>
+                    </div>
+                    <h2 id="resHeaderTitle" class="font-heading text-2xl font-bold">ส่งคำตอบเรียบร้อยแล้ว!</h2>
+                    <p id="resStudentSummary" class="text-blue-100 text-sm mt-1"></p>
+                </div>
+
+                <div class="p-6 sm:p-8 space-y-6">
+                    <!-- คะแนนรวมและระดับผลสอบ -->
+                    <div class="text-center">
+                        <p class="text-sm text-slate-500">คะแนนรวมสุทธิ</p>
+                        <p class="font-heading text-5xl font-bold text-blue-600 mt-1">
+                            <span id="resTotalScore">0</span>
+                            <span class="text-xl text-slate-400 font-semibold">/ 10</span>
+                        </p>
+                        <p id="resScorePercent" class="text-xs text-slate-500 mt-1">คิดเป็นร้อยละ 0%</p>
+                        <div id="resGradeBadge" class="inline-block mt-3 px-4 py-1.5 rounded-full text-sm font-heading font-semibold border"></div>
+                    </div>
+
+                    <!-- สรุปสถิติ 3 ช่อง -->
+                    <div class="grid grid-cols-3 gap-2.5 sm:gap-4 text-center">
+                        <div class="rounded-2xl bg-slate-50 border border-slate-200 p-3">
+                            <p class="text-[11px] sm:text-xs text-slate-500">ตอบถูก</p>
+                            <p id="resCorrectCount" class="font-heading font-bold text-slate-900 text-sm sm:text-base mt-0.5">0/10 ข้อ</p>
+                        </div>
+                        <div class="rounded-2xl bg-slate-50 border border-slate-200 p-3">
+                            <p class="text-[11px] sm:text-xs text-slate-500">เวลาที่ใช้</p>
+                            <p id="resTimeUsed" class="font-heading font-bold text-slate-900 text-sm sm:text-base mt-0.5">00:00</p>
+                        </div>
+                        <div class="rounded-2xl bg-slate-50 border border-slate-200 p-3">
+                            <p class="text-[11px] sm:text-xs text-slate-500">สถานะการส่ง</p>
+                            <p id="resSubmitMode" class="font-heading font-bold text-slate-900 text-xs sm:text-sm mt-0.5">ส่งด้วยตนเอง</p>
+                        </div>
+                    </div>
+
+                    <!-- รายงานพฤติกรรมการสอบ -->
+                    <div id="resBehaviorBox" class="rounded-2xl p-4 border text-left space-y-2">
+                        <p id="resBehaviorTitle" class="font-heading font-semibold text-sm"></p>
+                        <p id="resBehaviorDetail" class="text-xs leading-relaxed"></p>
+                        <div id="resBehaviorLogList" class="hidden pt-2 border-t border-current/15 text-xs space-y-1 max-h-36 overflow-y-auto"></div>
+                    </div>
+
+                    <!-- สถานะการบันทึกคะแนนลง Google Sheet -->
+                    <div id="sheetSyncBox" class="rounded-2xl p-4 border text-left flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="min-w-0">
+                            <p id="sheetSyncTitle" class="font-heading font-semibold text-sm"></p>
+                            <p id="sheetSyncMessage" class="text-xs mt-0.5 break-words"></p>
+                        </div>
+                        <button type="button" id="retrySyncBtn" onclick="retrySendToSheet()" class="hidden shrink-0 px-4 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-xs font-heading font-semibold transition">
+                            ส่งข้อมูลอีกครั้ง
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. ส่วนดูเฉลยคำตอบ (เปิดได้จากเมนูลับครูผู้สอนเท่านั้น) -->
+        <section id="reviewSection" class="hidden max-w-3xl mx-auto mt-6 bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden fade-in-up">
+            <div class="bg-amber-500 text-white px-5 py-4 flex items-center justify-between gap-3">
+                <div>
+                    <h3 class="font-heading font-bold text-lg">เฉลยคำตอบ (สำหรับครูผู้สอน)</h3>
+                    <p id="reviewSectionSubtitle" class="text-amber-50 text-xs mt-0.5"></p>
+                </div>
+                <button type="button" onclick="lockAndHideReview()" class="px-4 py-2 rounded-xl bg-white/20 hover:bg-white/30 text-xs font-heading font-semibold transition shrink-0">
+                    ล็อกและซ่อนเฉลย
+                </button>
+            </div>
+            <div class="p-5 sm:p-6 space-y-3">
+                <div class="flex items-center justify-between border-b border-slate-200 pb-2.5">
+                    <h4 class="font-heading font-bold text-blue-900 text-sm sm:text-base">เฉลยแบบปรนัย 10 ข้อ</h4>
+                    <span id="reviewPart1Badge" class="text-xs font-heading font-semibold px-3 py-1 rounded-full bg-blue-100 text-blue-800"></span>
+                </div>
+                <div id="reviewPart1List" class="space-y-3"></div>
+            </div>
+        </section>
+    </main>
+
+    <!-- หน้าต่างยืนยันการส่งข้อสอบ -->
+    <div id="submitConfirmModal" onclick="if (event.target === this) closeSubmitConfirmModal()" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md rounded-3xl p-6 space-y-4 shadow-2xl fade-in-up">
+            <h3 class="font-heading font-bold text-lg text-slate-900">ยืนยันการส่งแบบทดสอบ</h3>
+            <p id="submitConfirmMsg" class="text-sm text-slate-600 leading-relaxed"></p>
+            <div id="submitConfirmMeta" class="rounded-2xl bg-emerald-50 border border-emerald-200 p-3 text-xs text-emerald-800 font-medium"></div>
+            <div class="flex justify-end gap-2 pt-1">
+                <button type="button" onclick="closeSubmitConfirmModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-heading font-semibold transition">
+                    กลับไปตรวจสอบ
+                </button>
+                <button type="button" id="confirmSubmitBtn" onclick="confirmSubmitExam()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-heading font-semibold transition">
+                    ยืนยันส่งคำตอบ
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- หน้าต่างแจ้งเตือนพฤติกรรมการสลับ/แบ่งหน้าจอ -->
+    <div id="antiCheatModal" class="hidden fixed inset-0 z-[80] bg-slate-900/75 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md rounded-3xl overflow-hidden shadow-2xl fade-in-up">
+            <div id="antiCheatModalHeader" class="bg-amber-500 text-white px-6 py-4">
+                <h3 id="antiCheatModalTitle" class="font-heading font-bold text-lg">แจ้งเตือนการสลับหน้าจอ</h3>
+                <p id="antiCheatModalSubtitle" class="text-white/90 text-xs mt-0.5"></p>
+            </div>
+            <div class="p-6 space-y-4">
+                <div id="antiCheatCountBanner" class="rounded-2xl p-3 text-center border font-heading font-bold text-sm"></div>
+                <p id="antiCheatModalMessage" class="text-sm text-slate-700 leading-relaxed"></p>
+                <div id="antiCheatLogBox" class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-700 space-y-1.5 max-h-36 overflow-y-auto"></div>
+                <button type="button" id="antiCheatAckBtn" onclick="closeAntiCheatModal()" class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-heading font-bold text-sm transition">
+                    รับทราบและกลับไปทำข้อสอบ
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- หน้าต่างกรอกรหัสผ่านครูผู้สอน -->
+    <div id="answerKeyModal" onclick="if (event.target === this) closeAnswerKeyModal()" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <form onsubmit="verifyAnswerKeyPassword(event)" class="bg-white w-full max-w-sm rounded-3xl p-6 space-y-4 shadow-2xl fade-in-up">
+            <div>
+                <h3 class="font-heading font-bold text-base text-slate-900">ยืนยันรหัสผ่านครูผู้สอน</h3>
+                <p class="text-xs text-slate-500 mt-0.5">สำหรับเปิดเมนูดูเฉลยและตั้งค่าการเชื่อมต่อ Google Sheet</p>
+            </div>
+            <input type="password" id="answerKeyPassInput" autocomplete="off" placeholder="กรอกรหัสผ่านครู" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-mono focus:border-amber-500 focus:ring-2 focus:ring-amber-100 outline-none transition">
+            <p id="answerKeyError" class="hidden text-xs text-rose-600 font-medium">รหัสผ่านไม่ถูกต้อง กรุณาลองอีกครั้ง</p>
+            <div class="flex justify-end gap-2">
+                <button type="button" onclick="closeAnswerKeyModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-heading font-semibold transition">
+                    ยกเลิก
+                </button>
+                <button type="submit" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-heading font-semibold transition">
+                    ยืนยัน
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- หน้าต่างเมนูลับสำหรับครูผู้สอน -->
+    <div id="settingsModal" onclick="if (event.target === this) closeSettingsModal()" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-xl rounded-3xl p-6 space-y-4 shadow-2xl fade-in-up max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div>
+                    <h3 class="font-heading font-bold text-lg text-slate-900">เมนูลับครูผู้สอน</h3>
+                    <p id="teacherExamStateText" class="text-xs text-slate-500"></p>
+                </div>
+                <button type="button" onclick="closeSettingsModal()" class="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-heading font-semibold transition">
+                    ปิด
+                </button>
+            </div>
+
+            <!-- ปุ่มเปิดดูเฉลย -->
+            <button type="button" onclick="openReviewFromSecretMenu()" class="w-full py-3 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-heading font-semibold text-sm shadow-xs transition">
+                ดูเฉลยคำตอบ
+            </button>
+
+            <!-- ตั้งค่า Google Apps Script URL -->
+            <div class="rounded-2xl bg-slate-50 border border-slate-200 p-4 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <label for="scriptUrlInput" class="block text-xs font-heading font-bold text-slate-700">Google Apps Script Web App URL</label>
+                    <button type="button" onclick="resetDefaultScriptUrl()" class="text-[11px] text-blue-600 hover:underline font-medium">
+                        คืนค่าลิงก์เริ่มต้น
+                    </button>
+                </div>
+                <div class="flex flex-col sm:flex-row gap-2">
+                    <input type="url" id="scriptUrlInput" placeholder="https://script.google.com/macros/s/.../exec" class="flex-1 px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-xs font-mono outline-none focus:border-blue-500">
+                    <button type="button" onclick="saveScriptUrl()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-heading font-semibold transition shrink-0">
+                        บันทึกลิงก์
+                    </button>
+                </div>
+                <p id="teacherSheetIdText" class="text-[11px] text-slate-500 font-mono break-all"></p>
+
+                <!-- ปุ่มทดสอบส่งข้อมูล -->
+                <div class="pt-2 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <p class="text-xs text-slate-600">ทดสอบบันทึกแถวตัวอย่างเข้า Google Sheet โดยตรง</p>
+                    <button type="button" id="teacherTestBtn" onclick="sendTeacherTestPayload()" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-heading font-semibold transition shrink-0 disabled:opacity-50">
+                        ทดสอบส่งข้อมูล
+                    </button>
+                </div>
+                <div id="teacherTestStatus" class="hidden rounded-xl p-3 text-xs border"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- กล่องข้อความแจ้งเตือนแบบไม่ขัดจังหวะ (แทน alert) -->
+    <div id="toastBox" class="hidden fixed bottom-5 right-5 left-5 sm:left-auto z-[90] max-w-sm px-4 py-3 rounded-2xl shadow-xl text-sm font-medium bg-slate-900 text-white border border-slate-700 fade-in-up"></div>
+
+    <script>
+        // ============================================================
+        // 1. ค่าคงที่และชุดข้อสอบ (ปรับแก้จำนวนเวลา/ข้อสอบได้ที่ส่วนนี้)
+        // ============================================================
+        const TARGET_SPREADSHEET_ID = "1-4ad0yxI51IQEA_sjoRcNksOVQgBHHiFY4PqBAGMXtw";
+        const DEFAULT_GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbw1jcZVi0NRPxVU3KRnedPZLLZTGJ4EBcwJ2jowYFMHXVSLfCIh4-GkjEzkiTON_kNc/exec";
+        const STORAGE_KEY_SCRIPT_URL = "k22102_google_script_url_v2";
+        const ANSWER_KEY_PASSWORD = "K4644";
+
+        const EXAM_DURATION_SECONDS = 60 * 60; // 60 นาที
+        const QUESTIONS_PER_PAGE = 4;          // แสดงหน้าละ 4 ข้อ
+        const MAX_ALLOWED_SWITCHES = 3;        // อนุญาตสลับ/แบ่งหน้าจอได้ไม่เกิน 3 ครั้ง
+        const GRACE_PERIOD_SECONDS = 5;        // ผ่อนผัน 5 วินาทีต่อครั้ง
+        const GRACE_PERIOD_MS = GRACE_PERIOD_SECONDS * 1000;
+        const SHEET_REQUEST_TIMEOUT_MS = 20000;
+        const THAI_CHOICE_LABELS = ["ก", "ข", "ค", "ง"];
+
+        // ข้อมูลข้อสอบปรนัย 10 ข้อ
+        const part1Questions = [
+            { id: 1, question: "จังหวัดที่มีประชากรมากที่สุดในประเทศไทยคือจังหวัดใด", options: ["เชียงใหม่", "นครราชสีมา", "กรุงเทพมหานคร", "ขอนแก่น"], answer: 2 },
+            { id: 2, question: "มหาสมุทรใดมีขนาดใหญ่ที่สุดในโลก", options: ["มหาสมุทรแอตแลนติก", "มหาสมุทรอินเดีย", "มหาสมุทรแปซิฟิก", "มหาสมุทรอาร์กติก"], answer: 2 },
+            { id: 3, question: "พืชดูดซับก๊าซใดในกระบวนการสังเคราะห์ด้วยแสง", options: ["ออกซิเจน", "คาร์บอนไดออกไซด์", "ไนโตรเจน", "ไฮโดรเจน"], answer: 1 },
+            { id: 4, question: "สัตว์ที่ใหญ่ที่สุดในโลกคืออะไร", options: ["ช้างแอฟริกา", "วาฬสีน้ำเงิน", "ฉลามวาฬ", "ยีราฟ"], answer: 1 },
+            { id: 5, question: "กาแล็กซีที่โลกสังกัดอยู่ชื่อว่าอะไร", options: ["แอนดรอเมดา", "ทางช้างเผือก", "ไทรแองกูลัม", "ซอมเบรโร"], answer: 1 },
+            { id: 6, question: "ภาษาหลักที่ใช้ในประเทศบราซิลคือภาษาใด", options: ["สเปน", "โปรตุเกส", "ฝรั่งเศส", "อังกฤษ"], answer: 1 },
+            { id: 7, question: "พีระมิดแห่งกิซาตั้งอยู่ในประเทศใด", options: ["จอร์แดน", "อิรัก", "อียิปต์", "โมร็อกโก"], answer: 2 },
+            { id: 8, question: "ร่างกายมนุษย์ที่เป็นผู้ใหญ่มีกระดูกกี่ชิ้น", options: ["186 ชิ้น", "206 ชิ้น", "216 ชิ้น", "256 ชิ้น"], answer: 1 },
+            { id: 9, question: "ทองคำแท้บริสุทธิ์คือทองคำกี่กะรัต", options: ["18 กะรัต", "20 กะรัต", "22 กะรัต", "24 กะรัต"], answer: 3 },
+            { id: 10, question: "จำนวนเฉพาะที่น้อยที่สุดคือจำนวนใด", options: ["0", "1", "2", "3"], answer: 2 }
+        ];
+
+        // สร้างโครงสร้างหน้าข้อสอบอัตโนมัติตาม QUESTIONS_PER_PAGE
+        function buildExamPages(questions, perPage) {
+            const pages = [];
+            for (let i = 0; i < questions.length; i += perPage) {
+                const slice = questions.slice(i, i + perPage);
+                const firstId = slice[0].id;
+                const lastId = slice[slice.length - 1].id;
+                pages.push({
+                    part: 1,
+                    title: firstId === lastId ? `ข้อ ${firstId}` : `ข้อ ${firstId}–${lastId}`,
+                    cardIds: slice.map(q => `card-q${q.id}`),
+                    qNums: slice.map(q => q.id)
+                });
+            }
+            return pages;
+        }
+        const EXAM_PAGES = buildExamPages(part1Questions, QUESTIONS_PER_PAGE);
+
+        // ============================================================
+        // 2. สถานะการทำงานของระบบสอบ (Exam State)
+        // ============================================================
+        const examState = {
+            student: { name: "", className: "", number: "" },
+            startTime: null,
+            endTime: null,
+            timerInterval: null,
+            watermarkInterval: null,
+            submitted: false,
+            isExamActive: false,
+            currentPage: 0,
+
+            // สถานะตรวจจับการสลับแอป/เปลี่ยนแท็บ
+            switchCount: 0,
+            switchLogs: [],
+            isAwayFromExam: false,
+            awayViolationRecorded: false,
+            pendingLeaveReason: "",
+            pendingLeaveTimeStr: "",
+            pendingWarningReturn: false,
+            lastSwitchTimestamp: 0,
+            gracePeriodTimer: null,
+            awayStartTime: null,
+            activeLogIndex: -1,
+
+            // สถานะหน้าจอค้างไว้ (Wake Lock)
+            wakeLock: null,
+
+            // สถานะตรวจจับการแบ่งหน้าจอ / หน้าต่างลอย
+            isSplitScreenActive: false,
+            splitScreenStartTime: null,
+            splitScreenStartTimeStr: "",
+            splitScreenReason: "",
+            splitScreenViolationRecorded: false,
+            splitScreenLogIndex: -1,
+            splitScreenGraceTimer: null,
+            splitScreenCountdownInterval: null,
+            splitScreenDebounceTimer: null,
+            splitScreenCheckInterval: null,
+            orientationCooldownUntil: 0,
+            lastOrientationAngle: 0,
+            baselineViewport: null,
+
+            // ข้อมูลการตรวจและการสุ่มตัวเลือก
+            submitReason: "normal",
+            part1ChoiceOrders: {},
+            lastPayload: null,
+            lastReviewData: null,
+            isSubmittingToSheet: false
+        };
+
+        // ============================================================
+        // 3. ฟังก์ชันช่วยเหลือทั่วไป (Utilities)
+        // ============================================================
+        function escapeHTML(str) {
+            return String(str)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;");
+        }
+
+        function shuffleArray(arr) {
+            const copy = arr.slice();
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        function formatThaiTime(dateObj) {
+            try {
+                return dateObj.toLocaleTimeString("th-TH", {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                    second: "2-digit",
+                    hour12: false
+                });
+            } catch (err) {
+                const d = dateObj || new Date();
+                return [d.getHours(), d.getMinutes(), d.getSeconds()].map(n => String(n).padStart(2, "0")).join(":");
+            }
+        }
+
+        function formatDurationMMSS(totalSeconds) {
+            const safe = Math.max(0, Math.floor(totalSeconds));
+            const m = String(Math.floor(safe / 60)).padStart(2, "0");
+            const s = String(safe % 60).padStart(2, "0");
+            return `${m}:${s}`;
+        }
+
+        // อ่าน-เขียน localStorage อย่างปลอดภัย (กัน error ในโหมดส่วนตัวหรือ iframe)
+        function safeStorageGet(key) {
+            try {
+                return localStorage.getItem(key);
+            } catch (err) {
+                return null;
+            }
+        }
+        function safeStorageSet(key, value) {
+            try {
+                localStorage.setItem(key, value);
+                return true;
+            } catch (err) {
+                return false;
+            }
+        }
+
+        function getSavedScriptUrl() {
+            const saved = (safeStorageGet(STORAGE_KEY_SCRIPT_URL) || "").trim();
+            return saved || DEFAULT_GOOGLE_SCRIPT_URL;
+        }
+
+        let toastTimer = null;
+        function showToast(msg, variant = "default") {
+            const box = document.getElementById("toastBox");
+            if (!box) return;
+            const palette = {
+                default: "bg-slate-900 text-white border-slate-700",
+                warn: "bg-amber-600 text-white border-amber-500",
+                error: "bg-rose-600 text-white border-rose-500",
+                success: "bg-emerald-600 text-white border-emerald-500"
+            };
+            box.className = `fixed bottom-5 right-5 left-5 sm:left-auto z-[90] max-w-sm px-4 py-3 rounded-2xl shadow-xl text-sm font-medium border fade-in-up ${palette[variant] || palette.default}`;
+            box.textContent = msg;
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => box.classList.add("hidden"), 3200);
+        }
+
+        let briefShieldTimer = null;
+        function flashPrivacyShield(ms = 1400) {
+            const shield = document.getElementById("privacyShield");
+            if (!shield) return;
+            shield.classList.remove("hidden");
+            clearTimeout(briefShieldTimer);
+            briefShieldTimer = setTimeout(() => {
+                // ซ่อนคืนเฉพาะกรณีที่นักเรียนไม่ได้ออกจากหน้าจอจริง
+                if (!examState.isAwayFromExam) {
+                    shield.classList.add("hidden");
+                }
+            }, ms);
+        }
+
+        function isCoarsePointer() {
+            try {
+                return window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
+            } catch (err) {
+                return "ontouchstart" in window;
+            }
+        }
+
+        function isRunningInIframe() {
+            try {
+                return window.self !== window.top;
+            } catch (err) {
+                return true;
+            }
+        }
+
+        function getCurrentOrientationAngle() {
+            if (screen.orientation && typeof screen.orientation.angle === "number") {
+                return screen.orientation.angle;
+            }
+            if (typeof window.orientation === "number") {
+                return window.orientation;
+            }
+            return window.innerWidth >= window.innerHeight ? 90 : 0;
+        }
+
+        // ============================================================
+        // 4. ระบบลายน้ำระบุตัวตน และ Screen Wake Lock
+        // ============================================================
+        function renderWatermark() {
+            const container = document.getElementById("examWatermark");
+            if (!container || !examState.isExamActive) return;
+
+            const now = new Date();
+            const dateStr = now.toLocaleDateString("th-TH", { day: "2-digit", month: "2-digit", year: "2-digit" });
+            const timeStr = now.toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit", hour12: false });
+            const label = `${examState.student.name} • ${examState.student.className} เลขที่ ${examState.student.number} • ${dateStr} ${timeStr}`;
+
+            const cells = Array.from({ length: 18 }, () =>
+                `<div class="text-slate-900 opacity-[0.055] font-heading font-semibold text-xs sm:text-sm whitespace-nowrap transform -rotate-24 select-none">${escapeHTML(label)}</div>`
+            ).join("");
+
+            container.innerHTML = `<div class="w-[140vw] h-[140vh] -ml-[20vw] -mt-[20vh] grid grid-cols-3 gap-y-24 gap-x-10 items-center justify-items-center">${cells}</div>`;
+            container.classList.remove("hidden");
+        }
+
+        function startWatermarkLoop() {
+            renderWatermark();
+            clearInterval(examState.watermarkInterval);
+            examState.watermarkInterval = setInterval(renderWatermark, 60000);
+        }
+
+        function stopWatermarkLoop() {
+            clearInterval(examState.watermarkInterval);
+            const container = document.getElementById("examWatermark");
+            if (container) {
+                container.classList.add("hidden");
+                container.innerHTML = "";
+            }
+        }
+
+        async function requestWakeLock() {
+            try {
+                if ("wakeLock" in navigator && examState.isExamActive && !examState.submitted) {
+                    examState.wakeLock = await navigator.wakeLock.request("screen");
+                    examState.wakeLock.addEventListener("release", () => {
+                        examState.wakeLock = null;
+                    });
+                }
+            } catch (err) {
+                // เบราว์เซอร์ไม่รองรับหรือเปิดโหมดประหยัดแบตเตอรี่อยู่ — ไม่รบกวนการสอบ
+            }
+        }
+
+        async function releaseWakeLock() {
+            try {
+                if (examState.wakeLock) {
+                    await examState.wakeLock.release();
+                    examState.wakeLock = null;
+                }
+            } catch (err) {
+                examState.wakeLock = null;
+            }
+        }
+
+        // ============================================================
+        // 5. สร้างหน้าข้อสอบ, สุ่มตัวเลือก, และจัดการแบ่งหน้า
+        // ============================================================
+        function renderExam() {
+            examState.part1ChoiceOrders = {};
+            const container = document.getElementById("part1Container");
+            container.innerHTML = part1Questions.map((q) => {
+                // สุ่มลำดับตัวเลือก (คงลำดับข้อสอบเดิม 1–10)
+                const order = shuffleArray(q.options.map((_, i) => i));
+                examState.part1ChoiceOrders[q.id] = order;
+
+                const choices = order.map((origIdx, displayIdx) => `
+                    <label class="choice-card block cursor-pointer">
+                        <input type="radio" name="q${q.id}" value="${origIdx}" class="sr-only" onchange="updateProgress()">
+                        <div class="choice-box rounded-2xl border-2 border-slate-200 bg-white hover:border-blue-300 p-3.5 min-h-[52px] flex items-center gap-3 transition">
+                            <span class="choice-badge w-7 h-7 rounded-full border border-slate-300 bg-slate-50 text-xs font-heading font-bold flex items-center justify-center shrink-0">${THAI_CHOICE_LABELS[displayIdx] || (displayIdx + 1)}</span>
+                            <span class="text-sm sm:text-base font-medium text-slate-800 leading-snug">${escapeHTML(q.options[origIdx])}</span>
+                        </div>
+                    </label>
+                `).join("");
+
+                return `
+                    <article id="card-q${q.id}" class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4 fade-in-up">
+                        <div class="flex items-start gap-3">
+                            <span class="w-9 h-9 rounded-xl bg-blue-100 text-blue-800 font-heading font-bold text-sm flex items-center justify-center shrink-0">${q.id}</span>
+                            <p class="text-slate-900 font-medium text-base leading-relaxed pt-1">
+                                ${escapeHTML(q.question)}
+                                <span class="text-xs text-blue-600 font-semibold whitespace-nowrap">(1 คะแนน)</span>
+                            </p>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">${choices}</div>
+                    </article>
+                `;
+            }).join("");
+
+            // สร้างปุ่มสารบัญข้อสอบ
+            document.getElementById("questionNavigator").innerHTML = part1Questions.map((q) => `
+                <button type="button" id="nav-q${q.id}" onclick="scrollToCard('card-q${q.id}')" class="w-9 h-9 rounded-xl text-xs font-heading font-semibold border transition">
+                    ${q.id}
+                </button>
+            `).join("");
+
+            goToExamPage(0, { skipScroll: true });
+        }
+
+        function goToExamPage(index, opts = {}) {
+            const pageIndex = Math.max(0, Math.min(EXAM_PAGES.length - 1, index));
+            examState.currentPage = pageIndex;
+            const page = EXAM_PAGES[pageIndex];
+            const isLast = pageIndex === EXAM_PAGES.length - 1;
+
+            EXAM_PAGES.forEach((p, idx) => {
+                p.cardIds.forEach((id) => {
+                    const el = document.getElementById(id);
+                    if (el) el.classList.toggle("hidden", idx !== pageIndex);
+                });
+            });
+
+            document.getElementById("currentPageBadge").textContent = `หน้า ${pageIndex + 1} / ${EXAM_PAGES.length} • ${page.title}`;
+            document.getElementById("paginationSummaryText").textContent = `หน้า ${pageIndex + 1} จาก ${EXAM_PAGES.length} • ${page.title}`;
+            document.getElementById("prevPageBtn").disabled = pageIndex === 0;
+            document.getElementById("nextPageBtn").classList.toggle("hidden", isLast);
+            document.getElementById("lastPageReviewHintBtn").classList.toggle("hidden", !isLast);
+            document.getElementById("quickSubmitWrap").classList.toggle("hidden", isLast);
+            document.getElementById("submitExamCard").classList.toggle("hidden", !isLast);
+
+            updateProgress();
+            if (!opts.skipScroll) {
+                window.scrollTo({ top: 0, behavior: "smooth" });
+            }
+        }
+
+        function goToPrevPage() { goToExamPage(examState.currentPage - 1); }
+        function goToNextPage() { goToExamPage(examState.currentPage + 1); }
+
+        function scrollToCard(cardId) {
+            const targetPageIdx = EXAM_PAGES.findIndex(p => p.cardIds.includes(cardId));
+            if (targetPageIdx >= 0 && targetPageIdx !== examState.currentPage) {
+                goToExamPage(targetPageIdx, { skipScroll: true });
+            }
+            const el = document.getElementById(cardId);
+            if (el) {
+                el.scrollIntoView({ behavior: "smooth", block: "center" });
+            }
+        }
+
+        function getAnsweredQuestionState() {
+            const answeredMap = {};
+            const missing = [];
+            let done = 0;
+            part1Questions.forEach((q) => {
+                const checked = document.querySelector(`input[name="q${q.id}"]:checked`) !== null;
+                answeredMap[q.id] = checked;
+                if (checked) done++;
+                else missing.push(q.id);
+            });
+            return { answeredMap, missing, done, total: part1Questions.length };
+        }
+
+        function updateProgress() {
+            const { answeredMap, missing, done, total } = getAnsweredQuestionState();
+            const currentPageQNums = EXAM_PAGES[examState.currentPage]?.qNums || [];
+
+            // อัปเดตสีปุ่มสารบัญรายข้อ (แยกชัดเจน: หน้าปัจจุบัน, ตอบแล้ว, ยังไม่ตอบ)
+            part1Questions.forEach((q) => {
+                const nav = document.getElementById(`nav-q${q.id}`);
+                if (!nav) return;
+                const isOnCurrentPage = currentPageQNums.includes(q.id);
+                const ringClass = isOnCurrentPage ? " ring-2 ring-blue-300 ring-offset-1" : "";
+                if (answeredMap[q.id]) {
+                    nav.className = `w-9 h-9 rounded-xl text-xs font-heading font-semibold border border-blue-600 bg-blue-600 text-white transition${ringClass}`;
+                } else {
+                    nav.className = `w-9 h-9 rounded-xl text-xs font-heading font-semibold border border-slate-300 bg-slate-50 text-slate-700 hover:bg-slate-100 transition${ringClass}`;
+                }
+            });
+
+            // แถบความคืบหน้า
+            document.getElementById("progressCountText").textContent = `${done} / ${total} ข้อ`;
+            document.getElementById("progressBarFill").style.width = `${Math.round((done / total) * 100)}%`;
+
+            // ปุ่มเลขหน้า (แสดงสีเขียวเมื่อตอบครบทุกข้อในหน้านั้น)
+            document.getElementById("pageNumberButtons").innerHTML = EXAM_PAGES.map((p, i) => {
+                const allDoneOnPage = p.qNums.every(n => answeredMap[n]);
+                let cls = "bg-white text-slate-600 border-slate-300 hover:bg-slate-50";
+                if (i === examState.currentPage) {
+                    cls = "bg-blue-600 text-white border-blue-600";
+                } else if (allDoneOnPage) {
+                    cls = "bg-emerald-50 text-emerald-700 border-emerald-400 hover:bg-emerald-100";
+                }
+                return `<button type="button" onclick="goToExamPage(${i})" class="px-3 h-8 rounded-xl text-xs font-heading font-bold border transition">${i + 1}</button>`;
+            }).join("");
+
+            // ล็อกปุ่มส่งคำตอบจนกว่าจะตอบครบทุกข้อ
+            const complete = missing.length === 0;
+            document.getElementById("mainSubmitBtn").disabled = !complete;
+            document.getElementById("quickSubmitBtn").disabled = !complete;
+            document.getElementById("mainSubmitBtnText").textContent = complete
+                ? "ส่งคำตอบและตรวจคะแนน"
+                : `ส่งคำตอบและตรวจคะแนน (เหลืออีก ${missing.length} ข้อ)`;
+            document.getElementById("quickSubmitStatusText").textContent = complete
+                ? `ตอบครบทั้ง ${total} ข้อแล้ว พร้อมส่งคำตอบ`
+                : `ต้องตอบให้ครบทุกข้อจึงจะกดส่งได้ (เหลืออีก ${missing.length} ข้อ)`;
+            document.getElementById("quickSubmitStatusText").className = complete
+                ? "text-emerald-700 font-semibold"
+                : "text-amber-700 font-medium";
+
+            const notice = document.getElementById("submitMissingNotice");
+            if (complete) {
+                notice.classList.add("hidden");
+            } else {
+                notice.innerHTML = `<span class="font-semibold">ยังไม่ได้ตอบข้อ:</span> ` + missing
+                    .map(n => `<button type="button" onclick="scrollToCard('card-q${n}')" class="inline-block underline font-semibold mx-1 text-amber-900 hover:text-blue-700">ข้อ ${n}</button>`)
+                    .join("");
+                notice.classList.remove("hidden");
+            }
+        }
+
+        // ============================================================
+        // 6. การเริ่มสอบ และตัวนับเวลาถอยหลัง (อิงเวลาจริง)
+        // ============================================================
+        function captureBaselineViewport() {
+            const w = window.innerWidth || document.documentElement.clientWidth || 1;
+            const h = window.innerHeight || document.documentElement.clientHeight || 1;
+            const outerW = window.outerWidth || w;
+            const outerH = window.outerHeight || h;
+            examState.baselineViewport = {
+                w, h,
+                longSide: Math.max(w, h),
+                shortSide: Math.min(w, h),
+                area: w * h,
+                outerW, outerH,
+                outerLong: Math.max(outerW, outerH),
+                outerShort: Math.min(outerW, outerH)
+            };
+            examState.lastOrientationAngle = getCurrentOrientationAngle();
+        }
+
+        // ตรวจสอบว่านักเรียนเปิดแบ่งหน้าจอค้างไว้ตั้งแต่ก่อนกดเริ่มสอบหรือไม่ (เฉพาะมือถือ/แท็บเล็ต)
+        function isInitialMobileSplitScreen() {
+            if (!isCoarsePointer() || isRunningInIframe()) return false;
+            const vv = window.visualViewport;
+            if (vv && vv.scale > 1.08) return false;
+            const availW = screen.availWidth || screen.width || 0;
+            const availH = screen.availHeight || screen.height || 0;
+            if (!availW || !availH) return false;
+            const screenLong = Math.max(availW, availH);
+            const screenShort = Math.min(availW, availH);
+            const winLong = Math.max(window.innerWidth, window.innerHeight);
+            const winShort = Math.min(window.innerWidth, window.innerHeight);
+            return (winLong < screenLong * 0.72) || (winShort < screenShort * 0.72);
+        }
+
+        function startExam(e) {
+            e.preventDefault();
+            const nameVal = document.getElementById("studentName").value.trim();
+            const classVal = document.getElementById("studentClass").value;
+            const numVal = document.getElementById("studentNumber").value.trim();
+            const numInt = Number(numVal);
+
+            if (nameVal.length < 2) {
+                showToast("กรุณากรอกชื่อ - นามสกุลให้ถูกต้อง", "warn");
+                document.getElementById("studentName").focus();
+                return;
+            }
+            if (!classVal) {
+                showToast("กรุณาเลือกระดับชั้น / ห้องเรียน", "warn");
+                document.getElementById("studentClass").focus();
+                return;
+            }
+            if (!Number.isInteger(numInt) || numInt < 1 || numInt > 60) {
+                showToast("กรุณากรอกเลขที่ระหว่าง 1 - 60", "warn");
+                document.getElementById("studentNumber").focus();
+                return;
+            }
+            if (isInitialMobileSplitScreen()) {
+                showToast("กรุณาปิดโหมดแบ่งหน้าจอ (Split-Screen) ก่อนเริ่มทำแบบทดสอบ", "error");
+                return;
+            }
+
+            examState.student = { name: nameVal, className: classVal, number: String(numInt) };
+            examState.startTime = Date.now();
+            examState.endTime = examState.startTime + EXAM_DURATION_SECONDS * 1000;
+            examState.submitted = false;
+            examState.isExamActive = true;
+            examState.submitReason = "normal";
+            examState.switchCount = 0;
+            examState.switchLogs = [];
+            examState.isAwayFromExam = false;
+            examState.awayViolationRecorded = false;
+            examState.pendingWarningReturn = false;
+            examState.isSplitScreenActive = false;
+            examState.splitScreenViolationRecorded = false;
+
+            // เก็บขนาดหน้าจอตั้งต้นก่อนเข้าโหมดสอบ
+            captureBaselineViewport();
+            renderExam();
+
+            document.getElementById("displayStudentName").textContent = examState.student.name;
+            document.getElementById("displayStudentMeta").textContent = `${examState.student.className} • เลขที่ ${examState.student.number}`;
+            document.getElementById("introSection").classList.add("hidden");
+            document.getElementById("reviewSection").classList.add("hidden");
+            document.getElementById("examSection").classList.remove("hidden");
+
+            const timerBadge = document.getElementById("timerBadge");
+            timerBadge.classList.remove("hidden");
+            timerBadge.classList.add("inline-flex");
+
+            const acBadge = document.getElementById("antiCheatBadge");
+            acBadge.classList.remove("hidden");
+            acBadge.classList.add("inline-flex");
+
+            updateAntiCheatBadge();
+            startWatermarkLoop();
+            requestWakeLock();
+            startTimer();
+            startSplitScreenMonitor();
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+
+        function startTimer() {
+            clearInterval(examState.timerInterval);
+            const updateTick = () => {
+                if (!examState.isExamActive || examState.submitted) {
+                    clearInterval(examState.timerInterval);
+                    return;
+                }
+                const remain = Math.max(0, Math.ceil((examState.endTime - Date.now()) / 1000));
+                document.getElementById("timerText").textContent = formatDurationMMSS(remain);
+
+                const badge = document.getElementById("timerBadge");
+                if (remain <= 60) {
+                    badge.className = "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-100 border border-rose-300 text-rose-800 font-heading font-semibold text-sm timer-urgent";
+                } else if (remain <= 300) {
+                    badge.className = "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 font-heading font-semibold text-sm";
+                } else {
+                    badge.className = "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 font-heading font-semibold text-sm";
+                }
+
+                if (remain <= 0) {
+                    showToast("หมดเวลาการสอบ ระบบกำลังส่งคำตอบอัตโนมัติ", "warn");
+                    gradeAndSubmitExam("timeout");
+                }
+            };
+            updateTick();
+            examState.timerInterval = setInterval(updateTick, 500);
+        }
+
+        // ============================================================
+        // 7. ระบบตรวจจับการสลับแอป, Split-Screen, ซูม, หมุนจอ และกันคัดลอก
+        // ============================================================
+        function updateAntiCheatBadge() {
+            const badge = document.getElementById("antiCheatBadge");
+            const dot = document.getElementById("antiCheatBadgeDot");
+            const text = document.getElementById("antiCheatBadgeText");
+            const count = examState.switchCount;
+
+            text.textContent = `สลับจอ: ${Math.min(count, MAX_ALLOWED_SWITCHES)}/${MAX_ALLOWED_SWITCHES}${count > MAX_ALLOWED_SWITCHES ? "+" : ""}`;
+
+            if (count === 0) {
+                badge.className = "inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-100 border border-slate-200 text-slate-700 font-heading font-semibold text-xs sm:text-sm";
+                dot.className = "w-2 h-2 rounded-full bg-emerald-500";
+            } else if (count < MAX_ALLOWED_SWITCHES) {
+                badge.className = "inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-800 font-heading font-semibold text-xs sm:text-sm";
+                dot.className = "w-2 h-2 rounded-full bg-amber-500";
+            } else {
+                badge.className = "inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-rose-50 border border-rose-300 text-rose-700 font-heading font-semibold text-xs sm:text-sm";
+                dot.className = "w-2 h-2 rounded-full bg-rose-600";
+            }
+        }
+
+        function registerViolation(reason, startTimeStr, durationSec) {
+            if (examState.submitted) return null;
+            examState.switchCount += 1;
+            const terminated = examState.switchCount > MAX_ALLOWED_SWITCHES;
+            const entry = {
+                count: examState.switchCount,
+                reason: reason || "สลับหน้าจอ / ออกจากหน้าสอบ",
+                time: startTimeStr || formatThaiTime(new Date()),
+                durationSec: Math.max(0, Math.round(durationSec || 0)),
+                terminated
+            };
+            examState.switchLogs.push(entry);
+            updateAntiCheatBadge();
+
+            if (terminated) {
+                gradeAndSubmitExam("switch_limit");
+                showAntiCheatModal(true);
+            }
+            return { terminated, logIndex: examState.switchLogs.length - 1, entry };
+        }
+
+        function isTextInputFocused() {
+            const el = document.activeElement;
+            return !!(el && ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName) && el.type !== "radio" && el.type !== "checkbox");
+        }
+
+        function handleOrientationChange() {
+            if (!examState.isExamActive || examState.submitted) return;
+            examState.lastOrientationAngle = getCurrentOrientationAngle();
+            examState.orientationCooldownUntil = Date.now() + 1600;
+
+            // ยกเลิกตัวจับเวลาแบ่งหน้าจอชั่วคราวที่อาจเกิดระหว่างหมุนจอ
+            if (examState.isSplitScreenActive && !examState.splitScreenViolationRecorded) {
+                clearSplitScreenTimers();
+                examState.isSplitScreenActive = false;
+                document.getElementById("splitScreenOverlay").classList.add("hidden");
+            }
+
+            setTimeout(() => {
+                if (!examState.isExamActive || examState.submitted) return;
+                const w = window.innerWidth || 1;
+                const h = window.innerHeight || 1;
+                const base = examState.baselineViewport;
+                const curLong = Math.max(w, h);
+                const curShort = Math.min(w, h);
+                // ปรับฐานขนาดใหม่หากไม่ได้ถูกแบ่งหน้าจอหลังหมุนเสร็จ
+                if (!base || (curLong >= base.longSide * 0.78 && curShort >= base.shortSide * 0.75)) {
+                    captureBaselineViewport();
+                } else {
+                    evaluateSplitScreenState();
+                }
+            }, 1450);
+        }
+
+        // ตรวจจับ Split-Screen / Floating Window โดยแยกออกจากการซูมและหมุนหน้าจอ
+        function detectSplitScreenStatus() {
+            const base = examState.baselineViewport;
+            if (!base) return { detected: false, ignore: true };
+
+            // ยกเว้นระหว่างหมุนหน้าจอ
+            if (Date.now() < examState.orientationCooldownUntil) {
+                return { detected: false, ignore: true };
+            }
+            const curAngle = getCurrentOrientationAngle();
+            if (curAngle !== examState.lastOrientationAngle) {
+                handleOrientationChange();
+                return { detected: false, ignore: true };
+            }
+
+            // ยกเว้นการใช้นิ้วซูมหน้าเว็บ (Pinch-to-Zoom)
+            if (window.visualViewport && window.visualViewport.scale > 1.08) {
+                return { detected: false, ignore: true };
+            }
+
+            // ยกเว้นขณะคีย์บอร์ดมือถือเปิดพิมพ์ข้อความ
+            if (isCoarsePointer() && isTextInputFocused()) {
+                return { detected: false, ignore: true };
+            }
+
+            const w = window.innerWidth || document.documentElement.clientWidth || 1;
+            const h = window.innerHeight || document.documentElement.clientHeight || 1;
+            const outerW = window.outerWidth || w;
+            const outerH = window.outerHeight || h;
+            const curLong = Math.max(w, h);
+            const curShort = Math.min(w, h);
+            const curArea = w * h;
+            const curOuterLong = Math.max(outerW, outerH);
+            const curOuterShort = Math.min(outerW, outerH);
+
+            // บนคอมพิวเตอร์ (ไม่ได้อยู่ใน iframe) ถ้าขนาดหน้าต่างนอกเท่าเดิม แปลว่ากด Ctrl+/Ctrl- ซูมหน้าเว็บเท่านั้น
+            if (!isRunningInIframe() && !isCoarsePointer() && outerW > 0 && base.outerW > 0) {
+                if (curOuterLong >= base.outerLong * 0.90 && curOuterShort >= base.outerShort * 0.90) {
+                    return { detected: false };
+                }
+            }
+
+            // หากนักเรียนขยายหน้าต่างใหญ่ขึ้นกว่าเดิม ให้ปรับฐานขนาดตาม
+            if (curLong > base.longSide * 1.05 || curShort > base.shortSide * 1.05) {
+                captureBaselineViewport();
+                return { detected: false };
+            }
+
+            const longRatio = curLong / base.longSide;
+            const shortRatio = curShort / base.shortSide;
+            const areaRatio = curArea / base.area;
+            const longDropPx = base.longSide - curLong;
+            const shortDropPx = base.shortSide - curShort;
+
+            if (longRatio < 0.78 && longDropPx > 120) {
+                return { detected: true, reason: "เปิดโหมดแบ่งหน้าจอ (Split-Screen)" };
+            }
+            if (shortRatio < 0.72 && shortDropPx > 110) {
+                return { detected: true, reason: "เปิดหน้าต่างลอย / ย่อหน้าต่าง (Floating Window)" };
+            }
+            if (areaRatio < 0.68 && (longDropPx > 100 || shortDropPx > 100)) {
+                return { detected: true, reason: "พื้นที่หน้าจอลดลงผิดปกติ (Split-Screen / Floating Window)" };
+            }
+            return { detected: false };
+        }
+
+        function clearSplitScreenTimers() {
+            clearTimeout(examState.splitScreenGraceTimer);
+            clearInterval(examState.splitScreenCountdownInterval);
+            examState.splitScreenGraceTimer = null;
+            examState.splitScreenCountdownInterval = null;
+        }
+
+        function updateSplitScreenOverlayBanner(secondsLeft) {
+            const banner = document.getElementById("splitScreenStatusBanner");
+            if (!banner) return;
+            if (examState.splitScreenViolationRecorded) {
+                banner.className = "rounded-2xl p-3.5 bg-rose-500/20 border border-rose-400/50 text-rose-200 font-heading font-bold text-sm";
+                banner.textContent = `บันทึกพฤติกรรมแล้ว (${examState.switchCount}/${MAX_ALLOWED_SWITCHES} ครั้ง) กรุณาขยายกลับเป็นเต็มหน้าจอ`;
+            } else {
+                banner.className = "rounded-2xl p-3.5 bg-amber-500/15 border border-amber-400/40 text-amber-300 font-heading font-bold text-sm";
+                banner.textContent = `กรุณากลับสู่เต็มหน้าจอภายใน ${Math.max(1, secondsLeft)} วินาที`;
+            }
+        }
+
+        function evaluateSplitScreenState() {
+            if (!examState.isExamActive || examState.submitted || examState.isAwayFromExam) return;
+
+            const status = detectSplitScreenStatus();
+            if (status.ignore) return;
+
+            const overlay = document.getElementById("splitScreenOverlay");
+
+            if (status.detected) {
+                if (!examState.isSplitScreenActive) {
+                    examState.isSplitScreenActive = true;
+                    examState.splitScreenViolationRecorded = false;
+                    examState.splitScreenLogIndex = -1;
+                    examState.splitScreenStartTime = Date.now();
+                    examState.splitScreenStartTimeStr = formatThaiTime(new Date());
+                    examState.splitScreenReason = status.reason || "เปิดโหมดแบ่งหน้าจอ / หน้าต่างลอย";
+
+                    document.getElementById("splitScreenTitle").textContent = status.reason || "ตรวจพบโหมดแบ่งหน้าจอ / หน้าต่างลอย!";
+                    overlay.classList.remove("hidden");
+                    updateSplitScreenOverlayBanner(GRACE_PERIOD_SECONDS);
+
+                    clearSplitScreenTimers();
+                    examState.splitScreenCountdownInterval = setInterval(() => {
+                        if (!examState.isSplitScreenActive || examState.submitted) {
+                            clearSplitScreenTimers();
+                            return;
+                        }
+                        const elapsed = Math.floor((Date.now() - examState.splitScreenStartTime) / 1000);
+                        updateSplitScreenOverlayBanner(GRACE_PERIOD_SECONDS - elapsed);
+                    }, 300);
+
+                    examState.splitScreenGraceTimer = setTimeout(() => {
+                        if (!examState.isExamActive || examState.submitted || !examState.isSplitScreenActive) return;
+                        if (examState.splitScreenViolationRecorded) return;
+                        examState.splitScreenViolationRecorded = true;
+                        const elapsedSec = Math.max(GRACE_PERIOD_SECONDS, Math.round((Date.now() - examState.splitScreenStartTime) / 1000));
+                        const res = registerViolation(examState.splitScreenReason, examState.splitScreenStartTimeStr, elapsedSec);
+                        if (res && !res.terminated) {
+                            examState.splitScreenLogIndex = res.logIndex;
+                            updateSplitScreenOverlayBanner(0);
+                        }
+                    }, GRACE_PERIOD_MS);
+                }
+            } else if (examState.isSplitScreenActive) {
+                const elapsedSec = Math.max(1, Math.round((Date.now() - (examState.splitScreenStartTime || Date.now())) / 1000));
+                const wasRecorded = examState.splitScreenViolationRecorded;
+                const logIdx = examState.splitScreenLogIndex;
+
+                clearSplitScreenTimers();
+                overlay.classList.add("hidden");
+                examState.isSplitScreenActive = false;
+                examState.splitScreenViolationRecorded = false;
+                examState.splitScreenLogIndex = -1;
+
+                if (wasRecorded && logIdx >= 0 && examState.switchLogs[logIdx]) {
+                    examState.switchLogs[logIdx].durationSec = elapsedSec;
+                    if (!examState.submitted) {
+                        showAntiCheatModal(false);
+                    }
+                } else if (!examState.submitted) {
+                    showToast("กลับมาเต็มหน้าจอภายในช่วงผ่อนผัน 5 วินาที (ไม่นับความผิด)", "success");
+                }
+            }
+        }
+
+        function handleManualSplitScreenRecheck() {
+            evaluateSplitScreenState();
+            if (examState.isSplitScreenActive) {
+                showToast("ยังตรวจพบหน้าจอที่ถูกย่อหรือแบ่งครึ่ง กรุณาขยายให้เต็มหน้าจอ", "warn");
+            }
+        }
+
+        function startSplitScreenMonitor() {
+            clearInterval(examState.splitScreenCheckInterval);
+            examState.splitScreenCheckInterval = setInterval(evaluateSplitScreenState, 1500);
+        }
+
+        function stopAllAntiCheatTimers() {
+            clearInterval(examState.timerInterval);
+            clearTimeout(examState.gracePeriodTimer);
+            clearTimeout(examState.splitScreenDebounceTimer);
+            clearInterval(examState.splitScreenCheckInterval);
+            clearTimeout(briefShieldTimer);
+            clearSplitScreenTimers();
+            stopWatermarkLoop();
+            releaseWakeLock();
+
+            document.getElementById("privacyShield").classList.add("hidden");
+            document.getElementById("splitScreenOverlay").classList.add("hidden");
+        }
+
+        function initAntiCheatListeners() {
+            // 1. ตรวจจับการสลับแท็บ / สลับแอป / ล็อกหน้าจอ (อิงเวลาจริงแก้ปัญหา OS หยุดนาฬิกา)
+            document.addEventListener("visibilitychange", () => {
+                if (!examState.isExamActive || examState.submitted) return;
+
+                if (document.hidden) {
+                    if (examState.isAwayFromExam) return;
+                    if (Date.now() - examState.lastSwitchTimestamp < 400) return;
+
+                    examState.isAwayFromExam = true;
+                    examState.awayViolationRecorded = false;
+                    examState.awayStartTime = Date.now();
+                    examState.pendingLeaveTimeStr = formatThaiTime(new Date());
+                    examState.pendingLeaveReason = "สลับแอป / เปลี่ยนแท็บ / พักหน้าจอ";
+                    examState.activeLogIndex = -1;
+
+                    document.getElementById("privacyShield").classList.remove("hidden");
+
+                    clearTimeout(examState.gracePeriodTimer);
+                    examState.gracePeriodTimer = setTimeout(() => {
+                        if (!examState.isExamActive || examState.submitted || !examState.isAwayFromExam) return;
+                        if (examState.awayViolationRecorded) return;
+                        examState.awayViolationRecorded = true;
+                        const elapsedSec = Math.max(GRACE_PERIOD_SECONDS, Math.round((Date.now() - examState.awayStartTime) / 1000));
+                        const res = registerViolation(examState.pendingLeaveReason, examState.pendingLeaveTimeStr, elapsedSec);
+                        if (res && !res.terminated) {
+                            examState.activeLogIndex = res.logIndex;
+                            examState.pendingWarningReturn = true;
+                        }
+                    }, GRACE_PERIOD_MS);
+                } else {
+                    clearTimeout(examState.gracePeriodTimer);
+                    document.getElementById("privacyShield").classList.add("hidden");
+                    requestWakeLock();
+
+                    if (examState.isAwayFromExam) {
+                        const elapsedMs = examState.awayStartTime ? (Date.now() - examState.awayStartTime) : 0;
+                        const elapsedSec = Math.max(1, Math.round(elapsedMs / 1000));
+
+                        if (examState.awayViolationRecorded) {
+                            if (examState.activeLogIndex >= 0 && examState.switchLogs[examState.activeLogIndex]) {
+                                examState.switchLogs[examState.activeLogIndex].durationSec = elapsedSec;
+                            }
+                        } else if (elapsedMs >= GRACE_PERIOD_MS) {
+                            // กรณีมือถือแช่แข็ง setTimeout ตอนพักแอป ให้ตรวจจากเวลาจริงทันทีที่กลับมา
+                            const res = registerViolation(examState.pendingLeaveReason, examState.pendingLeaveTimeStr, elapsedSec);
+                            if (res && !res.terminated) {
+                                examState.pendingWarningReturn = true;
+                            }
+                        } else if (!examState.submitted) {
+                            showToast("กลับเข้าหน้าสอบภายในช่วงผ่อนผัน 5 วินาที (ไม่นับความผิด)", "success");
+                        }
+
+                        examState.isAwayFromExam = false;
+                        examState.awayViolationRecorded = false;
+                        examState.awayStartTime = null;
+                        examState.activeLogIndex = -1;
+                        examState.lastSwitchTimestamp = Date.now();
+
+                        if (examState.pendingWarningReturn && !examState.submitted) {
+                            examState.pendingWarningReturn = false;
+                            showAntiCheatModal(false);
+                        }
+                    }
+
+                    // ตรวจสอบซ้ำว่ากลับเข้ามาในโหมดแบ่งหน้าจอหรือไม่
+                    setTimeout(() => {
+                        if (examState.isExamActive && !examState.submitted) {
+                            evaluateSplitScreenState();
+                        }
+                    }, 350);
+                }
+            });
+
+            // 2. ตรวจจับการปรับขนาดหน้าต่างและการหมุนหน้าจอ
+            const scheduleSplitCheck = () => {
+                if (!examState.isExamActive || examState.submitted) return;
+                clearTimeout(examState.splitScreenDebounceTimer);
+                examState.splitScreenDebounceTimer = setTimeout(evaluateSplitScreenState, 220);
+            };
+            window.addEventListener("resize", scheduleSplitCheck);
+            if (window.visualViewport) {
+                window.visualViewport.addEventListener("resize", scheduleSplitCheck);
+            }
+            window.addEventListener("orientationchange", handleOrientationChange);
+            if (screen.orientation && screen.orientation.addEventListener) {
+                screen.orientation.addEventListener("change", handleOrientationChange);
+            }
+
+            // 3. ป้องกันการปัด 3 นิ้วแคปหน้าจอบน Android (ไม่บล็อก 2 นิ้วที่ใช้ซูมดูข้อความ)
+            document.addEventListener("touchstart", (e) => {
+                if (!examState.isExamActive || examState.submitted) return;
+                if (e.touches && e.touches.length >= 3) {
+                    flashPrivacyShield(1600);
+                    showToast("ไม่อนุญาตให้ใช้ท่าทางหลายนิ้วบันทึกภาพหน้าจอ", "warn");
+                }
+            }, { passive: true });
+
+            // 4. ป้องกันคลิกขวา คัดลอก ตัด และปุ่มลัด Print/Save/Copy/DevTools
+            document.addEventListener("contextmenu", (e) => {
+                if (examState.isExamActive && !examState.submitted && !isTextInputFocused()) {
+                    e.preventDefault();
+                    showToast("ปิดใช้งานเมนูคลิกขวาระหว่างทำข้อสอบ", "warn");
+                }
+            });
+            ["copy", "cut"].forEach((evtName) => {
+                document.addEventListener(evtName, (e) => {
+                    if (examState.isExamActive && !examState.submitted && !isTextInputFocused()) {
+                        e.preventDefault();
+                        showToast("ไม่อนุญาตให้คัดลอกเนื้อหาข้อสอบ", "warn");
+                    }
+                });
+            });
+            document.addEventListener("keydown", (e) => {
+                if (!examState.isExamActive || examState.submitted) return;
+                const key = (e.key || "").toLowerCase();
+                if (key === "printscreen") {
+                    flashPrivacyShield(2000);
+                    showToast("ไม่อนุญาตให้บันทึกภาพหน้าจอระหว่างสอบ", "warn");
+                    return;
+                }
+                const ctrlOrCmd = e.ctrlKey || e.metaKey;
+                const blockedDevtools = key === "f12" || (ctrlOrCmd && e.shiftKey && ["i", "j", "c"].includes(key));
+                const blockedShortcut = ctrlOrCmd && ["p", "s", "u"].includes(key);
+                const blockedCopy = ctrlOrCmd && key === "c" && !isTextInputFocused();
+                if (blockedDevtools || blockedShortcut || blockedCopy) {
+                    e.preventDefault();
+                    if (key === "p") flashPrivacyShield(1500);
+                    showToast("ปิดใช้งานปุ่มลัดนี้ระหว่างทำข้อสอบ", "warn");
+                }
+            });
+
+            // 5. เตือนหากนักเรียนเผลอกดรีเฟรชหรือปิดแท็บระหว่างทำข้อสอบ
+            window.addEventListener("beforeunload", (e) => {
+                if (examState.isExamActive && !examState.submitted) {
+                    e.preventDefault();
+                    e.returnValue = "";
+                }
+            });
+        }
+
+        function showAntiCheatModal(terminated) {
+            const header = document.getElementById("antiCheatModalHeader");
+            const banner = document.getElementById("antiCheatCountBanner");
+            const ackBtn = document.getElementById("antiCheatAckBtn");
+            const count = examState.switchCount;
+            const remaining = Math.max(0, MAX_ALLOWED_SWITCHES - count);
+
+            if (terminated) {
+                header.className = "bg-rose-600 text-white px-6 py-4";
+                document.getElementById("antiCheatModalTitle").textContent = "สิ้นสุดการสอบอัตโนมัติ!";
+                document.getElementById("antiCheatModalSubtitle").textContent = `สลับ/แบ่งหน้าจอเกินกำหนด ${MAX_ALLOWED_SWITCHES} ครั้ง`;
+                banner.className = "rounded-2xl p-3 text-center border bg-rose-50 border-rose-300 text-rose-700 font-heading font-bold text-sm";
+                banner.textContent = `ตรวจพบพฤติกรรมผิดปกติ ${count} ครั้ง (เกินสิทธิ์ ${MAX_ALLOWED_SWITCHES} ครั้ง)`;
+                document.getElementById("antiCheatModalMessage").textContent = "ระบบได้ยุติการสอบ ตรวจคะแนนเท่าที่ตอบไว้ และส่งรายงานพฤติกรรมไปยัง Google Sheet ให้ครูผู้สอนเรียบร้อยแล้ว";
+                ackBtn.className = "w-full py-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-heading font-bold text-sm transition";
+                ackBtn.textContent = "ดูสรุปผลคะแนนสอบ";
+            } else if (count >= MAX_ALLOWED_SWITCHES) {
+                header.className = "bg-rose-500 text-white px-6 py-4";
+                document.getElementById("antiCheatModalTitle").textContent = "คำเตือนครั้งสุดท้าย!";
+                document.getElementById("antiCheatModalSubtitle").textContent = `ใช้สิทธิ์เตือนครบ ${count}/${MAX_ALLOWED_SWITCHES} ครั้งแล้ว`;
+                banner.className = "rounded-2xl p-3 text-center border bg-rose-50 border-rose-300 text-rose-700 font-heading font-bold text-sm";
+                banner.textContent = `สลับ/แบ่งหน้าจอแล้ว ${count} / ${MAX_ALLOWED_SWITCHES} ครั้ง`;
+                document.getElementById("antiCheatModalMessage").textContent = "หากมีการสลับหน้าจอหรือเปิดโหมดแบ่งหน้าจออีกครั้ง ระบบจะสิ้นสุดการสอบและส่งคะแนนให้ครูทันที!";
+                ackBtn.className = "w-full py-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-heading font-bold text-sm transition";
+                ackBtn.textContent = "รับทราบและกลับไปทำข้อสอบ";
+            } else {
+                header.className = "bg-amber-500 text-white px-6 py-4";
+                document.getElementById("antiCheatModalTitle").textContent = "แจ้งเตือนการออกนอกหน้าข้อสอบ";
+                document.getElementById("antiCheatModalSubtitle").textContent = `ครั้งที่ ${count}/${MAX_ALLOWED_SWITCHES} • เหลือสิทธิ์เตือนอีก ${remaining} ครั้ง`;
+                banner.className = "rounded-2xl p-3 text-center border bg-amber-50 border-amber-300 text-amber-800 font-heading font-bold text-sm";
+                banner.textContent = `สลับ/แบ่งหน้าจอแล้ว ${count} / ${MAX_ALLOWED_SWITCHES} ครั้ง`;
+                document.getElementById("antiCheatModalMessage").textContent = `กรุณาอยู่ในหน้าข้อสอบแบบเต็มหน้าจอจนกว่าจะส่งคำตอบ (หากเกิน ${MAX_ALLOWED_SWITCHES} ครั้ง ระบบจะยุติการสอบอัตโนมัติ)`;
+                ackBtn.className = "w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-heading font-bold text-sm transition";
+                ackBtn.textContent = "รับทราบและกลับไปทำข้อสอบ";
+            }
+
+            document.getElementById("antiCheatLogBox").innerHTML = examState.switchLogs.map(log => `
+                <div class="flex items-start justify-between gap-2 pb-1 border-b border-slate-200 last:border-0 last:pb-0">
+                    <span><strong>ครั้งที่ ${log.count}:</strong> ${escapeHTML(log.reason)}</span>
+                    <span class="shrink-0 text-slate-500">${escapeHTML(log.time)} (${log.durationSec} วิ)</span>
+                </div>
+            `).join("");
+
+            document.getElementById("antiCheatModal").classList.remove("hidden");
+        }
+
+        function closeAntiCheatModal() {
+            document.getElementById("antiCheatModal").classList.add("hidden");
+        }
+
+        // ============================================================
+        // 8. การส่งข้อสอบ, ตรวจคะแนน และเชื่อม Google Sheet
+        // ============================================================
+        function openSubmitConfirmModal() {
+            const { missing, done, total } = getAnsweredQuestionState();
+            if (missing.length > 0) {
+                showToast(`กรุณาตอบให้ครบทุกข้อก่อนส่ง (เหลืออีก ${missing.length} ข้อ)`, "warn");
+                scrollToCard(`card-q${missing[0]}`);
+                return;
+            }
+            const remain = examState.endTime ? Math.max(0, Math.ceil((examState.endTime - Date.now()) / 1000)) : 0;
+            document.getElementById("submitConfirmMsg").textContent = `ยืนยันการส่งคำตอบของ ${examState.student.name} (${examState.student.className} เลขที่ ${examState.student.number}) หรือไม่?`;
+            document.getElementById("submitConfirmMeta").textContent = `ตอบครบแล้ว ${done}/${total} ข้อ • เวลาคงเหลือ ${formatDurationMMSS(remain)} นาที`;
+            document.getElementById("confirmSubmitBtn").disabled = false;
+            document.getElementById("submitConfirmModal").classList.remove("hidden");
+        }
+
+        function closeSubmitConfirmModal() {
+            document.getElementById("submitConfirmModal").classList.add("hidden");
+        }
+
+        function confirmSubmitExam() {
+            document.getElementById("confirmSubmitBtn").disabled = true;
+            closeSubmitConfirmModal();
+            gradeAndSubmitExam("normal");
+        }
+
+        function buildBehaviorSummaryText(reason) {
+            const count = examState.switchCount;
+            if (count === 0) return "ปกติ (ไม่มีการสลับ/แบ่งหน้าจอ)";
+            if (reason === "switch_limit") return `สิ้นสุดสอบอัตโนมัติ (สลับ/แบ่งหน้าจอ ${count} ครั้ง เกิน ${MAX_ALLOWED_SWITCHES} ครั้ง)`;
+            return `เตือนสลับ/แบ่งหน้าจอ ${count}/${MAX_ALLOWED_SWITCHES} ครั้ง`;
+        }
+
+        function gradeAndSubmitExam(reason = "normal") {
+            if (examState.submitted) return;
+            examState.submitted = true;
+            examState.isExamActive = false;
+            examState.submitReason = reason;
+
+            closeSubmitConfirmModal();
+            stopAllAntiCheatTimers();
+
+            let correct = 0;
+            const summary = [];
+            const review = [];
+
+            part1Questions.forEach((q) => {
+                const el = document.querySelector(`input[name="q${q.id}"]:checked`);
+                const val = el ? Number(el.value) : null;
+                const ok = val === q.answer;
+                if (ok) correct++;
+
+                // หาตัวอักษร ก/ข/ค/ง ตามลำดับที่ถูกสุ่มบนหน้าจอของนักเรียนคนนี้
+                const order = examState.part1ChoiceOrders[q.id] || q.options.map((_, i) => i);
+                const selectedDisplayIdx = val !== null ? order.indexOf(val) : -1;
+                const correctDisplayIdx = order.indexOf(q.answer);
+                const selectedThai = selectedDisplayIdx >= 0 ? THAI_CHOICE_LABELS[selectedDisplayIdx] : "-";
+
+                summary.push(`Q${q.id}:${selectedThai}${ok ? "✓" : "✗"}`);
+                review.push({ q, val, ok, selectedDisplayIdx, correctDisplayIdx });
+            });
+            examState.lastReviewData = review;
+
+            const total = part1Questions.length;
+            const percent = Math.round((correct / total) * 100);
+            const usedSec = Math.max(1, Math.round((Date.now() - (examState.startTime || Date.now())) / 1000));
+            const timeUsed = formatDurationMMSS(usedSec);
+
+            // สลับหน้าจอไปยังหน้าสรุปผล
+            document.getElementById("examSection").classList.add("hidden");
+            document.getElementById("timerBadge").classList.add("hidden");
+            document.getElementById("antiCheatBadge").classList.add("hidden");
+            document.getElementById("resultSection").classList.remove("hidden");
+
+            document.getElementById("resHeaderTitle").textContent = reason === "switch_limit"
+                ? "สิ้นสุดการสอบและส่งผลแล้ว"
+                : (reason === "timeout" ? "หมดเวลาสอบ — ส่งคำตอบแล้ว" : "ส่งคำตอบเรียบร้อยแล้ว!");
+            document.getElementById("resStudentSummary").textContent = `${examState.student.name} • ${examState.student.className} • เลขที่ ${examState.student.number}`;
+            document.getElementById("resTotalScore").textContent = String(correct);
+            document.getElementById("resScorePercent").textContent = `คิดเป็นร้อยละ ${percent}%`;
+            document.getElementById("resCorrectCount").textContent = `${correct}/${total} ข้อ`;
+            document.getElementById("resTimeUsed").textContent = timeUsed;
+            document.getElementById("resSubmitMode").textContent = reason === "switch_limit"
+                ? "ยุติอัตโนมัติ"
+                : (reason === "timeout" ? "หมดเวลา" : "ส่งด้วยตนเอง");
+
+            // แสดงป้ายระดับผลการสอบตามช่วงคะแนน
+            const gradeBadge = document.getElementById("resGradeBadge");
+            if (percent >= 80) {
+                gradeBadge.className = "inline-block mt-3 px-4 py-1.5 rounded-full text-sm font-heading font-semibold border bg-emerald-50 border-emerald-300 text-emerald-700";
+                gradeBadge.textContent = "ระดับผลการสอบ: ดีเยี่ยม";
+            } else if (percent >= 60) {
+                gradeBadge.className = "inline-block mt-3 px-4 py-1.5 rounded-full text-sm font-heading font-semibold border bg-blue-50 border-blue-300 text-blue-700";
+                gradeBadge.textContent = "ระดับผลการสอบ: ดี";
+            } else if (percent >= 50) {
+                gradeBadge.className = "inline-block mt-3 px-4 py-1.5 rounded-full text-sm font-heading font-semibold border bg-amber-50 border-amber-300 text-amber-800";
+                gradeBadge.textContent = "ระดับผลการสอบ: ผ่านเกณฑ์";
+            } else {
+                gradeBadge.className = "inline-block mt-3 px-4 py-1.5 rounded-full text-sm font-heading font-semibold border bg-rose-50 border-rose-300 text-rose-700";
+                gradeBadge.textContent = "ระดับผลการสอบ: ควรทบทวนเพิ่มเติม";
+            }
+
+            // รายงานพฤติกรรมการสอบ
+            const behaviorStatus = buildBehaviorSummaryText(reason);
+            const behaviorBox = document.getElementById("resBehaviorBox");
+            const behaviorLogList = document.getElementById("resBehaviorLogList");
+
+            if (examState.switchCount === 0) {
+                behaviorBox.className = "rounded-2xl p-4 border bg-emerald-50 border-emerald-200 text-emerald-900 text-left space-y-1.5";
+                document.getElementById("resBehaviorTitle").textContent = "พฤติกรรมการสอบ: ปกติ";
+                document.getElementById("resBehaviorDetail").textContent = "ไม่มีประวัติการสลับหน้าจอหรือเปิดโหมดแบ่งหน้าจอตลอดการทำแบบทดสอบ";
+                behaviorLogList.classList.add("hidden");
+            } else if (reason === "switch_limit") {
+                behaviorBox.className = "rounded-2xl p-4 border bg-rose-50 border-rose-200 text-rose-900 text-left space-y-2";
+                document.getElementById("resBehaviorTitle").textContent = `พฤติกรรมการสอบ: ${behaviorStatus}`;
+                document.getElementById("resBehaviorDetail").textContent = "ระบบได้ส่งประวัติเหตุการณ์ต่อไปนี้ให้ครูผู้สอนพร้อมผลคะแนนเรียบร้อยแล้ว";
+                behaviorLogList.classList.remove("hidden");
+            } else {
+                behaviorBox.className = "rounded-2xl p-4 border bg-amber-50 border-amber-200 text-amber-900 text-left space-y-2";
+                document.getElementById("resBehaviorTitle").textContent = `พฤติกรรมการสอบ: ${behaviorStatus}`;
+                document.getElementById("resBehaviorDetail").textContent = "ระบบบันทึกประวัติการออกนอกหน้าข้อสอบส่งให้ครูผู้สอนประกอบการพิจารณาแล้ว";
+                behaviorLogList.classList.remove("hidden");
+            }
+
+            behaviorLogList.innerHTML = examState.switchLogs.map(log =>
+                `<div>• ครั้งที่ ${log.count}: ${escapeHTML(log.reason)} (เวลา ${escapeHTML(log.time)} น., นาน ${log.durationSec} วินาที)</div>`
+            ).join("");
+
+            // แนบสรุปพฤติกรรมไว้ด้านหน้าanswersSummary เพื่อให้เห็นได้แม้ในชีตเวอร์ชันเก่า
+            const behaviorPrefix = examState.switchCount > 0
+                ? `[พฤติกรรม: ${examState.switchLogs.map(l => `#${l.count} ${l.time}(${l.durationSec}s)`).join(", ")}] `
+                : `[พฤติกรรม: ปกติ] `;
+
+            const payload = {
+                spreadsheetId: TARGET_SPREADSHEET_ID,
+                name: examState.student.name,
+                className: examState.student.className,
+                number: examState.student.number,
+                part1Correct: `${correct}/${total}`,
+                part1Score: correct,
+                part2Score: 0,
+                totalScore: correct,
+                timeUsed,
+                behaviorStatus,
+                answersSummary: behaviorPrefix + summary.join(" | ")
+            };
+            examState.lastPayload = payload;
+            sendScoreToGoogleSheet(payload);
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+
+        async function postPayloadToScript(payload) {
+            const url = getSavedScriptUrl();
+            if (!url || !url.startsWith("https://")) {
+                throw new Error("ลิงก์ Google Apps Script ไม่ถูกต้อง (ต้องขึ้นต้นด้วย https://)");
+            }
+            const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+            const timeoutId = controller ? setTimeout(() => controller.abort(), SHEET_REQUEST_TIMEOUT_MS) : null;
+
+            try {
+                const res = await fetch(url, {
+                    method: "POST",
+                    redirect: "follow",
+                    headers: { "Content-Type": "text/plain;charset=utf-8" },
+                    body: JSON.stringify(payload),
+                    signal: controller ? controller.signal : undefined
+                });
+                const rawText = await res.text();
+                let data = null;
+                try {
+                    data = JSON.parse(rawText);
+                } catch (parseErr) {
+                    throw new Error("เซิร์ฟเวอร์ตอบกลับไม่ใช่ JSON (ตรวจสอบสิทธิ์ Web App ให้เป็น 'ทุกคน / Anyone')");
+                }
+                if (res.ok && data && data.status === "success") {
+                    return data;
+                }
+                throw new Error(data && data.message ? data.message : "บันทึกข้อมูลไม่สำเร็จ");
+            } catch (err) {
+                if (err && err.name === "AbortError") {
+                    throw new Error("การเชื่อมต่อหมดเวลา (เกิน 20 วินาที) กรุณาลองส่งอีกครั้ง");
+                }
+                throw err;
+            } finally {
+                if (timeoutId) clearTimeout(timeoutId);
+            }
+        }
+
+        async function sendScoreToGoogleSheet(payload) {
+            if (examState.isSubmittingToSheet) return;
+            examState.isSubmittingToSheet = true;
+
+            const box = document.getElementById("sheetSyncBox");
+            const retryBtn = document.getElementById("retrySyncBtn");
+            box.className = "rounded-2xl p-4 border bg-blue-50 border-blue-200 text-blue-900 text-left flex flex-col sm:flex-row sm:items-center justify-between gap-3";
+            document.getElementById("sheetSyncTitle").textContent = "กำลังบันทึกคะแนนลง Google Sheet...";
+            document.getElementById("sheetSyncMessage").textContent = "กรุณาอย่าปิดหน้านี้จนกว่าจะขึ้นข้อความสำเร็จ";
+            retryBtn.classList.add("hidden");
+
+            try {
+                const data = await postPayloadToScript(payload);
+                box.className = "rounded-2xl p-4 border bg-emerald-50 border-emerald-200 text-emerald-900 text-left flex flex-col sm:flex-row sm:items-center justify-between gap-3";
+                document.getElementById("sheetSyncTitle").textContent = "บันทึกคะแนนลง Google Sheet สำเร็จแล้ว";
+                document.getElementById("sheetSyncMessage").textContent = `ชีต ${data.sheet || "ปลายทาง"} • แถวที่ ${data.row || "-"} (${data.timestamp || "เมื่อสักครู่"})`;
+                retryBtn.classList.add("hidden");
+            } catch (err) {
+                box.className = "rounded-2xl p-4 border bg-rose-50 border-rose-200 text-rose-900 text-left flex flex-col sm:flex-row sm:items-center justify-between gap-3";
+                document.getElementById("sheetSyncTitle").textContent = "ไม่สามารถบันทึกคะแนนอัตโนมัติได้";
+                document.getElementById("sheetSyncMessage").textContent = `${err.message} • กรุณากดปุ่มส่งอีกครั้งหรือแจ้งครูผู้สอน`;
+                retryBtn.classList.remove("hidden");
+            } finally {
+                examState.isSubmittingToSheet = false;
+            }
+        }
+
+        function retrySendToSheet() {
+            if (examState.lastPayload) {
+                sendScoreToGoogleSheet(examState.lastPayload);
+            }
+        }
+
+        // ============================================================
+        // 9. เมนูลับสำหรับครูผู้สอน (แตะโลโก้ ว.ธ. 3 ครั้ง รหัส K4644)
+        // ============================================================
+        let teacherTaps = 0;
+        let teacherTapResetTimer = null;
+
+        function handleTeacherSecretTap() {
+            teacherTaps += 1;
+            clearTimeout(teacherTapResetTimer);
+            teacherTapResetTimer = setTimeout(() => { teacherTaps = 0; }, 1400);
+
+            if (teacherTaps >= 3) {
+                teacherTaps = 0;
+                clearTimeout(teacherTapResetTimer);
+                document.getElementById("answerKeyPassInput").value = "";
+                document.getElementById("answerKeyError").classList.add("hidden");
+                document.getElementById("answerKeyModal").classList.remove("hidden");
+                setTimeout(() => document.getElementById("answerKeyPassInput").focus(), 60);
+            }
+        }
+
+        function closeAnswerKeyModal() {
+            document.getElementById("answerKeyModal").classList.add("hidden");
+        }
+
+        function verifyAnswerKeyPassword(e) {
+            e.preventDefault();
+            const val = document.getElementById("answerKeyPassInput").value.trim();
+            if (val === ANSWER_KEY_PASSWORD) {
+                closeAnswerKeyModal();
+                document.getElementById("scriptUrlInput").value = getSavedScriptUrl();
+                document.getElementById("teacherSheetIdText").textContent = `Spreadsheet ID: ${TARGET_SPREADSHEET_ID}`;
+                document.getElementById("teacherExamStateText").textContent = examState.submitted
+                    ? `สถานะ: ส่งข้อสอบแล้ว (${examState.student.name})`
+                    : (examState.isExamActive ? `สถานะ: กำลังสอบ (${examState.student.name})` : "สถานะ: หน้าแรกก่อนเริ่มสอบ");
+                document.getElementById("teacherTestStatus").classList.add("hidden");
+                document.getElementById("settingsModal").classList.remove("hidden");
+            } else {
+                document.getElementById("answerKeyError").classList.remove("hidden");
+                document.getElementById("answerKeyPassInput").select();
+            }
+        }
+
+        function closeSettingsModal() {
+            document.getElementById("settingsModal").classList.add("hidden");
+        }
+
+        function saveScriptUrl() {
+            const inputUrl = document.getElementById("scriptUrlInput").value.trim();
+            if (!inputUrl.startsWith("https://script.google.com/")) {
+                showToast("กรุณากรอก Web App URL ของ Google Apps Script ให้ถูกต้อง", "warn");
+                return;
+            }
+            const ok = safeStorageSet(STORAGE_KEY_SCRIPT_URL, inputUrl);
+            showToast(ok ? "บันทึกลิงก์ Web App เรียบร้อยแล้ว" : "ใช้งานลิงก์ไม่ได้ในโหมดเบราว์เซอร์นี้", ok ? "success" : "warn");
+        }
+
+        function resetDefaultScriptUrl() {
+            document.getElementById("scriptUrlInput").value = DEFAULT_GOOGLE_SCRIPT_URL;
+            safeStorageSet(STORAGE_KEY_SCRIPT_URL, DEFAULT_GOOGLE_SCRIPT_URL);
+            showToast("คืนค่าลิงก์เริ่มต้นเรียบร้อยแล้ว", "success");
+        }
+
+        async function sendTeacherTestPayload() {
+            const btn = document.getElementById("teacherTestBtn");
+            const statusEl = document.getElementById("teacherTestStatus");
+            btn.disabled = true;
+            btn.textContent = "กำลังทดสอบ...";
+            statusEl.className = "rounded-xl p-3 text-xs border bg-blue-50 border-blue-200 text-blue-800";
+            statusEl.textContent = "กำลังส่งข้อมูลทดสอบไปยัง Google Sheet...";
+            statusEl.classList.remove("hidden");
+
+            const testPayload = {
+                spreadsheetId: TARGET_SPREADSHEET_ID,
+                name: "ทดสอบระบบ (เมนูลับครู)",
+                className: "ทดสอบ",
+                number: "0",
+                part1Correct: "10/10",
+                part1Score: 10,
+                part2Score: 0,
+                totalScore: 10,
+                timeUsed: "00:01",
+                behaviorStatus: "ทดสอบการเชื่อมต่อสำเร็จ",
+                answersSummary: "TEST_FROM_TEACHER_MENU"
+            };
+
+            try {
+                const data = await postPayloadToScript(testPayload);
+                statusEl.className = "rounded-xl p-3 text-xs border bg-emerald-50 border-emerald-200 text-emerald-800";
+                statusEl.textContent = `ทดสอบสำเร็จ! บันทึกแถวที่ ${data.row || "-"} ในชีต ${data.sheet || "ปลายทาง"} เรียบร้อยแล้ว`;
+            } catch (err) {
+                statusEl.className = "rounded-xl p-3 text-xs border bg-rose-50 border-rose-200 text-rose-800";
+                statusEl.textContent = `ทดสอบไม่สำเร็จ: ${err.message}`;
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "ทดสอบส่งข้อมูล";
+            }
+        }
+
+        function openReviewFromSecretMenu() {
+            closeSettingsModal();
+            const list = document.getElementById("reviewPart1List");
+            const subtitle = document.getElementById("reviewSectionSubtitle");
+            const badge = document.getElementById("reviewPart1Badge");
+
+            if (examState.lastReviewData) {
+                const correctCount = examState.lastReviewData.filter(x => x.ok).length;
+                subtitle.textContent = `เทียบกับคำตอบของ ${examState.student.name} (${examState.student.className} เลขที่ ${examState.student.number})`;
+                badge.textContent = `ได้ ${correctCount} / ${part1Questions.length} คะแนน`;
+
+                list.innerHTML = examState.lastReviewData.map(item => {
+                    const studentLabel = item.selectedDisplayIdx >= 0
+                        ? `${THAI_CHOICE_LABELS[item.selectedDisplayIdx]}. ${item.q.options[item.val]}`
+                        : "ไม่ได้ตอบ";
+                    const correctLabel = item.correctDisplayIdx >= 0
+                        ? `${THAI_CHOICE_LABELS[item.correctDisplayIdx]}. ${item.q.options[item.q.answer]}`
+                        : item.q.options[item.q.answer];
+
+                    return `
+                        <div class="rounded-2xl border p-4 text-sm space-y-1.5 ${item.ok ? "border-emerald-200 bg-emerald-50/60" : "border-rose-200 bg-rose-50/60"}">
+                            <div class="flex items-start justify-between gap-2">
+                                <p class="font-semibold text-slate-900">ข้อ ${item.q.id}. ${escapeHTML(item.q.question)}</p>
+                                <span class="shrink-0 text-xs font-heading font-bold px-2.5 py-0.5 rounded-full ${item.ok ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800"}">
+                                    ${item.ok ? "ถูก (+1)" : "ผิด (0)"}
+                                </span>
+                            </div>
+                            <p class="text-xs text-slate-700">คำตอบที่นักเรียนเลือก: <strong class="${item.ok ? "text-emerald-700" : "text-rose-700"}">${escapeHTML(studentLabel)}</strong></p>
+                            <p class="text-xs text-emerald-800">เฉลยที่ถูกต้อง: <strong>${escapeHTML(correctLabel)}</strong></p>
+                        </div>
+                    `;
+                }).join("");
+            } else {
+                subtitle.textContent = "แสดงเฉลยกลางของแบบทดสอบทั้งหมด 10 ข้อ";
+                badge.textContent = "เฉลยกลาง";
+                list.innerHTML = part1Questions.map(q => `
+                    <div class="rounded-2xl border border-slate-200 bg-slate-50/60 p-4 text-sm space-y-1">
+                        <p class="font-semibold text-slate-900">ข้อ ${q.id}. ${escapeHTML(q.question)}</p>
+                        <p class="text-xs text-emerald-700">เฉลยที่ถูกต้อง: <strong>${THAI_CHOICE_LABELS[q.answer]}. ${escapeHTML(q.options[q.answer])}</strong></p>
+                    </div>
+                `).join("");
+            }
+
+            const reviewEl = document.getElementById("reviewSection");
+            reviewEl.classList.remove("hidden");
+            reviewEl.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+
+        function lockAndHideReview() {
+            document.getElementById("reviewSection").classList.add("hidden");
+        }
+
+        // เริ่มต้นติดตั้งตัวดักจับเหตุการณ์เมื่อหน้าเว็บโหลดเสร็จ
+        window.addEventListener("DOMContentLoaded", () => {
+            try {
+                initAntiCheatListeners();
+            } catch (err) {
+                console.error("Initialization error:", err);
+            }
+        });
+    </script>
+</body>
+</html>
