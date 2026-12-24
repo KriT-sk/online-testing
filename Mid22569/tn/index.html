@@ -312,7 +312,7 @@
             </div>
 
             <!-- คอนเทนเนอร์แสดงข้อสอบตอนที่ 1 -->
-            <div id="part1Container" class="space-y-5"></div>
+            <div id="part1Container" class="space-y-4"></div>
 
             <!-- หัวข้อตอนที่ 2 -->
             <div id="part2Header" class="hidden bg-gradient-to-r from-emerald-600 to-teal-600 text-white rounded-2xl px-5 py-4 shadow-sm">
@@ -818,6 +818,7 @@
             submitReason: "normal",
             part1ChoiceOrders: {},
             part2OptionOrders: {},
+            collapsedPart1Ids: {},
             lastPayload: null,
             lastReviewData: null,
             reviewUnlocked: false,
@@ -840,10 +841,15 @@
             return Number(sum.toFixed(2));
         }
 
-        // สร้างโครงสร้างแบ่งหน้าข้อสอบอัตโนมัติตาม part1PerPage และ part2PerPage
+        // กำหนดจำนวนข้อสอบตอนที่ 1 (ปรนัย) ต่อหน้า
+        function getPart1PerPage() {
+            return 8;
+        }
+
+        // สร้างโครงสร้างแบ่งหน้าข้อสอบอัตโนมัติ (ตอนที่ 1 หน้าละ 8 ข้อ)
         function buildExamPages() {
             const pages = [];
-            const p1PerPage = Math.max(1, Number(CONFIG.part1PerPage || 4));
+            const p1PerPage = getPart1PerPage();
             const p2PerPage = Math.max(1, Number(CONFIG.part2PerPage || 4));
 
             for (let i = 0; i < part1Questions.length; i += p1PerPage) {
@@ -1013,7 +1019,7 @@ function testWrite() {
             ).join("");
 
             // สร้างคำชี้แจงหน้าแรกอัตโนมัติ
-            const p1PerPage = Number(CONFIG.part1PerPage || 4);
+            const p1PerPage = getPart1PerPage();
             const durationMins = Number(CONFIG.durationMinutes || 60);
             const instructions = [
                 `เวลาในการทำแบบทดสอบ <strong>${durationMins} นาที</strong> คะแนนเต็ม <strong>${formatScore(TOTAL_MAX_SCORE)} คะแนน</strong>`
@@ -1024,12 +1030,15 @@ function testWrite() {
             if (part2Questions.length > 0) {
                 instructions.push(`<strong>ตอนที่ 2:</strong> แบบอัตนัย/เติมคำตอบ จำนวน <strong>${part2Questions.length} ข้อใหญ่</strong> รวม ${formatScore(PART2_MAX_SCORE)} คะแนน`);
             }
-            instructions.push(`แบบทดสอบแบ่งออกเป็น <strong>${EXAM_PAGES.length} หน้า (หน้าละ ${p1PerPage} ข้อ)</strong> นักเรียนสามารถเปลี่ยนหน้าและคลิกกลับไปตรวจสอบหรือแก้ไขคำตอบได้ทุกข้อก่อนกดส่ง`);
+            instructions.push(`แบบทดสอบแบ่งออกเป็น <strong>${EXAM_PAGES.length} หน้า (ตอนที่ 1 หน้าละ ${p1PerPage} ข้อ)</strong> นักเรียนสามารถเปลี่ยนหน้าและคลิกกลับไปตรวจสอบหรือแก้ไขคำตอบได้ทุกข้อก่อนกดส่ง`);
             if (CONFIG.separateQuestionAndChoices !== false) {
                 instructions.push(`ในแต่ละข้อให้กดปุ่มสลับระหว่าง <strong>"อ่านโจทย์"</strong> และ <strong>"ดูตัวเลือก / ตอบคำถาม"</strong> เพื่อเลือกคำตอบ (สามารถสลับกลับไปอ่านโจทย์ได้ตลอดเวลาโดยคำตอบไม่หาย)`);
             }
             if (CONFIG.holdToRevealPart1 !== false && part1Questions.length > 0) {
                 instructions.push(`สำหรับ <strong>ตอนที่ 1 (ปรนัย)</strong> รูปภาพและตารางจะแสดงค้างไว้ให้ดูได้ตลอด ส่วนข้อความคำถามให้<strong>แตะปุ่มสีเหลืองค้างไว้</strong>เพื่ออ่าน (เมื่อปล่อยนิ้วข้อความคำถามจะซ่อนอัตโนมัติ)`);
+            }
+            if (part1Questions.length > 0) {
+                instructions.push(`เมื่อเลือกคำตอบในตอนที่ 1 แล้ว ข้อนั้นจะ<strong>ย่อเก็บอัตโนมัติ</strong>เพื่อประหยัดพื้นที่หน้าจอ (สามารถแตะที่ข้อหรือสารบัญเพื่อขยายแก้ไขคำตอบได้ตลอดเวลา)`);
             }
             instructions.push(`เมื่อกดส่งคำตอบ ระบบจะตรวจคะแนนอัตโนมัติและส่งผลคะแนนไปยัง Google Sheet ของครูผู้สอนทันที`);
             instructions.push(`<span class="text-rose-700 font-medium"><strong>ระบบป้องกันการทุจริตและป้องกันการรีเฟรช:</strong> ห้ามรีเฟรชหน้าจอ กดย้อนกลับ สลับแท็บ เปลี่ยนหน้าต่าง สลับแอป <strong>เปิดโหมดแบ่งหน้าจอ (Split-Screen) หรือหน้าต่างลอย (Floating Window)</strong> ขณะทำข้อสอบ (อนุญาตสลับ/แบ่งหน้าจอไม่เกิน <strong>${MAX_ALLOWED_SWITCHES} ครั้ง</strong> ผ่อนผัน <strong>${GRACE_PERIOD_SECONDS} วินาที</strong>) หากเกินกำหนด ระบบจะ<strong>สิ้นสุดการสอบและส่งคะแนนพร้อมบันทึกพฤติกรรมให้ครูทันที</strong> และหากรีเฟรชหน้าจอ ระบบจะกู้คืนเวลาสอบและคำตอบเดิมต่อทันทีโดยไม่รีเซ็ตเวลา</span>`);
@@ -1038,7 +1047,7 @@ function testWrite() {
 
             // หัวข้อตอนที่ 1 และ 2
             document.getElementById("part1HeaderDesc").textContent =
-                `จำนวน ${part1Questions.length} ข้อ รวม ${formatScore(PART1_MAX_SCORE)} คะแนน — แบ่งแสดงหน้าละ ${p1PerPage} ข้อ เลือกคำตอบที่ถูกต้องที่สุดเพียงข้อเดียว`;
+                `จำนวน ${part1Questions.length} ข้อ รวม ${formatScore(PART1_MAX_SCORE)} คะแนน — แบ่งแสดงหน้าละ ${p1PerPage} ข้อ ข้อที่ตอบแล้วจะย่อเก็บอัตโนมัติ`;
             document.getElementById("part2HeaderDesc").textContent =
                 `จำนวน ${part2Questions.length} ข้อ รวม ${formatScore(PART2_MAX_SCORE)} คะแนน — เติมคำตอบและเลือกเหตุผลให้ครบถ้วนสมบูรณ์`;
 
@@ -1216,6 +1225,8 @@ function testWrite() {
             examState.switchLogs = Array.isArray(saved.switchLogs) ? saved.switchLogs : [];
             examState.part1ChoiceOrders = saved.part1ChoiceOrders || {};
             examState.part2OptionOrders = saved.part2OptionOrders || {};
+            clearPart1CollapseTimers();
+            examState.collapsedPart1Ids = {};
             examState.submitted = false;
             examState.isExamActive = true;
             examState.submitReason = "normal";
@@ -1231,9 +1242,10 @@ function testWrite() {
                 isLandscape: window.innerWidth >= window.innerHeight
             };
 
-            // สร้างข้อสอบโดยคงลำดับตัวเลือกเดิมและกู้คืนคำตอบเดิมทั้งหมด
+            // สร้างข้อสอบโดยคงลำดับตัวเลือกเดิม กู้คืนคำตอบ และย่อข้อที่ตอบแล้วอัตโนมัติ
             renderExam({ preserveOrder: true });
             applySavedAnswers(saved.answers);
+            collapseAllAnsweredPart1();
             goToExamPage(examState.currentPage, { skipScroll: true });
             updateProgress();
 
@@ -1347,7 +1359,7 @@ function testWrite() {
         }
 
         /* =========================================================================
-           5. การสร้างข้อสอบ ระบบแตะค้างแสดงคำถาม สลับดูโจทย์/ตัวเลือก และสารบัญ
+           5. การสร้างข้อสอบ แตะค้างแสดงคำถาม ย่อข้อที่ตอบแล้ว สลับดูโจทย์/ตัวเลือก
            ========================================================================= */
         let activeHeldQuestionId = null;
 
@@ -1488,6 +1500,78 @@ function testWrite() {
                         <span id="hold-btn-text-${q.id}">${btnLabel}</span>
                     </button>
                 </div>`;
+        }
+
+        // ระบบย่อ–ขยายข้อสอบตอนที่ 1 อัตโนมัติเมื่อเลือกคำตอบแล้ว
+        const part1CollapseTimers = {};
+
+        function clearPart1CollapseTimers() {
+            Object.keys(part1CollapseTimers).forEach((key) => {
+                clearTimeout(part1CollapseTimers[key]);
+                delete part1CollapseTimers[key];
+            });
+        }
+
+        function setPart1Collapsed(qId, collapsed) {
+            clearTimeout(part1CollapseTimers[qId]);
+            delete part1CollapseTimers[qId];
+
+            const cardKey = `q${qId}`;
+            const cardEl = document.getElementById(`card-${cardKey}`);
+            const headerEl = document.getElementById(`header-${cardKey}`);
+            const bodyEl = document.getElementById(`body-${cardKey}`);
+            const toggleBtn = document.getElementById(`toggle-collapse-${cardKey}`);
+            const toggleText = document.getElementById(`toggle-collapse-text-${cardKey}`);
+            const toggleIcon = document.getElementById(`toggle-collapse-icon-${cardKey}`);
+            if (!cardEl || !bodyEl) return;
+
+            const isAnswered = document.querySelector(`input[name="q${qId}"]:checked`) !== null;
+            const shouldCollapse = Boolean(collapsed && isAnswered);
+            const hiddenCls = cardEl.classList.contains("hidden") ? " hidden" : "";
+            examState.collapsedPart1Ids[qId] = shouldCollapse;
+
+            if (shouldCollapse) {
+                hideAllHeldQuestions();
+                bodyEl.classList.add("hidden");
+                cardEl.className = `bg-emerald-50/50 hover:bg-emerald-50 rounded-2xl border border-emerald-200 px-4 py-3 sm:px-5 shadow-sm scroll-mt-24 transition-all${hiddenCls}`;
+                if (headerEl) headerEl.classList.add("cursor-pointer");
+                if (toggleBtn) toggleBtn.classList.remove("hidden");
+                if (toggleText) toggleText.textContent = "ขยาย / แก้ไข";
+                if (toggleIcon) toggleIcon.classList.remove("rotate-180");
+            } else {
+                bodyEl.classList.remove("hidden");
+                cardEl.className = `bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-sm scroll-mt-24 space-y-4 transition-all${hiddenCls}`;
+                if (headerEl) headerEl.classList.toggle("cursor-pointer", isAnswered);
+                if (toggleBtn) toggleBtn.classList.toggle("hidden", !isAnswered);
+                if (toggleText) toggleText.textContent = "ย่อเก็บ";
+                if (toggleIcon) toggleIcon.classList.add("rotate-180");
+            }
+        }
+
+        function togglePart1Collapse(qId) {
+            const isCurrentlyCollapsed = Boolean(examState.collapsedPart1Ids[qId]);
+            setPart1Collapsed(qId, !isCurrentlyCollapsed);
+        }
+
+        function handlePart1HeaderClick(qId) {
+            const isAnswered = document.querySelector(`input[name="q${qId}"]:checked`) !== null;
+            if (!isAnswered) return;
+            togglePart1Collapse(qId);
+        }
+
+        function handlePart1ChoiceChange(qId) {
+            handleAnswerChange();
+            clearTimeout(part1CollapseTimers[qId]);
+            part1CollapseTimers[qId] = setTimeout(() => {
+                setPart1Collapsed(qId, true);
+            }, 220);
+        }
+
+        function collapseAllAnsweredPart1() {
+            part1Questions.forEach((q) => {
+                const isAnswered = document.querySelector(`input[name="q${q.id}"]:checked`) !== null;
+                setPart1Collapsed(q.id, isAnswered);
+            });
         }
 
         function renderSubQuestionControl(sub, ringColorClass = "focus:ring-emerald-500") {
@@ -1704,7 +1788,7 @@ function testWrite() {
                 });
             });
 
-            // 1) สร้างข้อสอบตอนที่ 1
+            // 1) สร้างข้อสอบตอนที่ 1 (รองรับย่อข้อที่ตอบแล้วอัตโนมัติ)
             const p1 = document.getElementById("part1Container");
             p1.innerHTML = part1Questions.map((q) => {
                 const choiceOrder = examState.part1ChoiceOrders[q.id];
@@ -1712,7 +1796,7 @@ function testWrite() {
                 const cardKey = `q${q.id}`;
                 const choicesHTML = choiceOrder.map((origIdx, displayIdx) => `
                     <label class="choice-card block cursor-pointer select-none">
-                        <input type="radio" name="q${q.id}" value="${origIdx}" class="sr-only" onchange="handleAnswerChange()">
+                        <input type="radio" name="q${q.id}" value="${origIdx}" class="sr-only" onchange="handlePart1ChoiceChange(${q.id})">
                         <div class="choice-box h-full rounded-2xl border-2 border-slate-200 bg-white hover:border-blue-300 hover:bg-slate-50/70 p-3.5 transition flex ${q.isSvgChoices ? "flex-col items-center gap-2" : "items-center gap-3"}">
                             <span class="choice-badge w-7 h-7 rounded-full border border-slate-300 bg-slate-50 text-slate-700 font-heading font-bold text-xs flex items-center justify-center shrink-0">
                                 ${displayIdx + 1}
@@ -1724,73 +1808,81 @@ function testWrite() {
                     </label>
                 `).join("");
 
+                const cardHeaderHTML = `
+                    <div id="header-${cardKey}" onclick="handlePart1HeaderClick(${q.id})" class="flex flex-wrap items-center justify-between gap-2 select-none">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="px-3 py-1 rounded-xl bg-blue-100 text-blue-800 font-heading font-bold text-sm shrink-0">
+                                ข้อที่ ${q.id}
+                            </span>
+                            <span class="text-xs text-blue-600 font-semibold shrink-0">(${formatScore(qScore)} คะแนน)</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span id="badge-a-${cardKey}" class="text-xs font-heading font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">
+                                ยังไม่ตอบ
+                            </span>
+                            <button type="button" id="toggle-collapse-${cardKey}" onclick="event.stopPropagation(); togglePart1Collapse(${q.id})"
+                                class="hidden px-2.5 py-1 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 font-heading font-semibold text-xs transition inline-flex items-center gap-1">
+                                <span id="toggle-collapse-text-${cardKey}">ย่อเก็บ</span>
+                                <svg id="toggle-collapse-icon-${cardKey}" class="w-3.5 h-3.5 transition-transform rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                                </svg>
+                            </button>
+                        </div>
+                    </div>`;
+
                 if (!separateMode) {
                     return `
-                        <article id="card-${cardKey}" class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-sm scroll-mt-24 space-y-4">
-                            <div class="flex items-start gap-3">
-                                <span class="w-9 h-9 rounded-xl bg-blue-100 text-blue-800 font-heading font-bold text-sm flex items-center justify-center shrink-0">
-                                    ${q.id}
-                                </span>
-                                <div class="flex-1 min-w-0 space-y-2">
-                                    <span class="inline-block text-xs text-blue-600 font-semibold">ข้อที่ ${q.id} (${formatScore(qScore)} คะแนน)</span>
-                                    ${renderPart1QuestionBox(q, holdPart1Mode)}
+                        <article id="card-${cardKey}" class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-sm scroll-mt-24 space-y-4 transition-all">
+                            ${cardHeaderHTML}
+                            <div id="body-${cardKey}" class="space-y-4">
+                                ${renderPart1QuestionBox(q, holdPart1Mode)}
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                                    ${choicesHTML}
                                 </div>
-                            </div>
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                                ${choicesHTML}
                             </div>
                         </article>`;
                 }
 
                 return `
-                    <article id="card-${cardKey}" data-accent="blue" class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-sm scroll-mt-24 space-y-4">
-                        <div class="flex flex-wrap items-center justify-between gap-2">
-                            <div class="flex items-center gap-2">
-                                <span class="px-3 py-1 rounded-xl bg-blue-100 text-blue-800 font-heading font-bold text-sm shrink-0">
-                                    ข้อที่ ${q.id}
-                                </span>
-                                <span class="text-xs text-blue-600 font-semibold">(${formatScore(qScore)} คะแนน)</span>
-                            </div>
-                            <span id="badge-a-${cardKey}" class="text-xs font-heading font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">
-                                ยังไม่ตอบ
-                            </span>
-                        </div>
-
-                        <!-- แถบปุ่มสลับดูโจทย์ / ดูตัวเลือก -->
-                        <div class="flex p-1 bg-slate-100 rounded-2xl gap-1">
-                            <button type="button" id="tab-q-${cardKey}" onclick="switchCardView('${cardKey}', 'question')"
-                                class="flex-1 py-2.5 px-3 rounded-xl font-heading font-semibold text-xs sm:text-sm transition flex items-center justify-center gap-1.5 bg-blue-600 text-white shadow-sm">
-                                <span>อ่านโจทย์</span>
-                            </button>
-                            <button type="button" id="tab-a-${cardKey}" onclick="switchCardView('${cardKey}', 'answer')"
-                                class="flex-1 py-2.5 px-3 rounded-xl font-heading font-semibold text-xs sm:text-sm transition flex items-center justify-center gap-1.5 bg-transparent text-slate-600 hover:bg-slate-200/70">
-                                <span>ดูตัวเลือก / ตอบคำถาม</span>
-                            </button>
-                        </div>
-
-                        <!-- มุมมองที่ 1: โจทย์และสื่อประกอบ (ซ่อนตัวเลือก) -->
-                        <div id="panel-q-${cardKey}" class="space-y-4">
-                            ${renderPart1QuestionBox(q, holdPart1Mode)}
-                            <div class="pt-1 flex justify-end">
-                                <button type="button" onclick="switchCardView('${cardKey}', 'answer')"
-                                    class="px-4 py-2.5 rounded-xl bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-800 font-heading font-semibold text-xs sm:text-sm transition inline-flex items-center gap-1.5">
-                                    <span>ไปดูตัวเลือกเพื่อตอบคำถาม</span>
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                    <article id="card-${cardKey}" data-accent="blue" class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-sm scroll-mt-24 space-y-4 transition-all">
+                        ${cardHeaderHTML}
+                        <div id="body-${cardKey}" class="space-y-4">
+                            <!-- แถบปุ่มสลับดูโจทย์ / ดูตัวเลือก -->
+                            <div class="flex p-1 bg-slate-100 rounded-2xl gap-1">
+                                <button type="button" id="tab-q-${cardKey}" onclick="switchCardView('${cardKey}', 'question')"
+                                    class="flex-1 py-2.5 px-3 rounded-xl font-heading font-semibold text-xs sm:text-sm transition flex items-center justify-center gap-1.5 bg-blue-600 text-white shadow-sm">
+                                    <span>อ่านโจทย์</span>
+                                </button>
+                                <button type="button" id="tab-a-${cardKey}" onclick="switchCardView('${cardKey}', 'answer')"
+                                    class="flex-1 py-2.5 px-3 rounded-xl font-heading font-semibold text-xs sm:text-sm transition flex items-center justify-center gap-1.5 bg-transparent text-slate-600 hover:bg-slate-200/70">
+                                    <span>ดูตัวเลือก / ตอบคำถาม</span>
                                 </button>
                             </div>
-                        </div>
 
-                        <!-- มุมมองที่ 2: ตัวเลือก 4 ข้อ (ซ่อนโจทย์และสื่อประกอบ) -->
-                        <div id="panel-a-${cardKey}" class="hidden space-y-3">
-                            <div class="flex items-center justify-between gap-2 text-xs text-slate-500">
-                                <span>เลือกคำตอบสำหรับข้อที่ ${q.id} (สลับกลับไปอ่านโจทย์ได้ตลอดเวลา)</span>
-                                <button type="button" onclick="switchCardView('${cardKey}', 'question')"
-                                    class="text-blue-700 hover:underline font-heading font-semibold shrink-0">
-                                    ← กลับไปอ่านโจทย์
-                                </button>
+                            <!-- มุมมองที่ 1: โจทย์และสื่อประกอบ (ซ่อนตัวเลือก) -->
+                            <div id="panel-q-${cardKey}" class="space-y-4">
+                                ${renderPart1QuestionBox(q, holdPart1Mode)}
+                                <div class="pt-1 flex justify-end">
+                                    <button type="button" onclick="switchCardView('${cardKey}', 'answer')"
+                                        class="px-4 py-2.5 rounded-xl bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-800 font-heading font-semibold text-xs sm:text-sm transition inline-flex items-center gap-1.5">
+                                        <span>ไปดูตัวเลือกเพื่อตอบคำถาม</span>
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                                    </button>
+                                </div>
                             </div>
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                                ${choicesHTML}
+
+                            <!-- มุมมองที่ 2: ตัวเลือก 4 ข้อ (ซ่อนโจทย์และสื่อประกอบ) -->
+                            <div id="panel-a-${cardKey}" class="hidden space-y-3">
+                                <div class="flex items-center justify-between gap-2 text-xs text-slate-500">
+                                    <span>เลือกคำตอบสำหรับข้อที่ ${q.id} (สลับกลับไปอ่านโจทย์ได้ตลอดเวลา)</span>
+                                    <button type="button" onclick="switchCardView('${cardKey}', 'question')"
+                                        class="text-blue-700 hover:underline font-heading font-semibold shrink-0">
+                                        ← กลับไปอ่านโจทย์
+                                    </button>
+                                </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                                    ${choicesHTML}
+                                </div>
                             </div>
                         </div>
                     </article>
@@ -1940,6 +2032,10 @@ function testWrite() {
         }
 
         function scrollToCard(cardId) {
+            if (cardId.startsWith("card-q")) {
+                const qId = Number(cardId.replace("card-q", ""));
+                if (!isNaN(qId)) setPart1Collapsed(qId, false);
+            }
             const targetPage = getPageIndexForCard(cardId);
             if (targetPage !== examState.currentPage) {
                 goToExamPage(targetPage, { targetCardId: cardId });
@@ -2137,6 +2233,9 @@ function testWrite() {
                 isLandscape: window.innerWidth >= window.innerHeight
             };
             examState.submitReason = "normal";
+
+            clearPart1CollapseTimers();
+            examState.collapsedPart1Ids = {};
 
             renderExam({ preserveOrder: false });
             updateProgress();
@@ -3059,6 +3158,7 @@ function testWrite() {
             examState.isExamActive = false;
             examState.submitReason = reason;
             hideAllHeldQuestions();
+            clearPart1CollapseTimers();
             clearInterval(examState.timerInterval);
             clearAwayTimers();
             stopSplitScreenMonitor();
@@ -3583,6 +3683,7 @@ function testWrite() {
 
         function resetExam() {
             hideAllHeldQuestions();
+            clearPart1CollapseTimers();
             clearInterval(examState.timerInterval);
             clearActiveSession();
             examState.submitted = false;
@@ -3610,6 +3711,7 @@ function testWrite() {
             privacyShieldTimer = null;
             setPrivacyShieldVisible(false);
             examState.submitReason = "normal";
+            examState.collapsedPart1Ids = {};
             examState.lastPayload = null;
             examState.lastReviewData = null;
             examState.reviewUnlocked = false;
