@@ -1018,6 +1018,9 @@ function testWrite() {
                 instructions.push(`<strong>ตอนที่ 2:</strong> แบบอัตนัย/เติมคำตอบ จำนวน <strong>${part2Questions.length} ข้อใหญ่</strong> รวม ${formatScore(PART2_MAX_SCORE)} คะแนน`);
             }
             instructions.push(`แบบทดสอบแบ่งออกเป็น <strong>${EXAM_PAGES.length} หน้า (หน้าละ ${p1PerPage} ข้อ)</strong> นักเรียนสามารถเปลี่ยนหน้าและคลิกกลับไปตรวจสอบหรือแก้ไขคำตอบได้ทุกข้อก่อนกดส่ง`);
+            if (CONFIG.separateQuestionAndChoices !== false) {
+                instructions.push(`ในแต่ละข้อให้กดปุ่มสลับระหว่าง <strong>"อ่านโจทย์"</strong> และ <strong>"ดูตัวเลือก / ตอบคำถาม"</strong> เพื่อเลือกคำตอบ (สามารถสลับกลับไปอ่านโจทย์ได้ตลอดเวลาโดยคำตอบไม่หาย)`);
+            }
             instructions.push(`เมื่อกดส่งคำตอบ ระบบจะตรวจคะแนนอัตโนมัติและส่งผลคะแนนไปยัง Google Sheet ของครูผู้สอนทันที`);
             instructions.push(`<span class="text-rose-700 font-medium"><strong>ระบบป้องกันการทุจริตและป้องกันการรีเฟรช:</strong> ห้ามรีเฟรชหน้าจอ กดย้อนกลับ สลับแท็บ เปลี่ยนหน้าต่าง สลับแอป <strong>เปิดโหมดแบ่งหน้าจอ (Split-Screen) หรือหน้าต่างลอย (Floating Window)</strong> ขณะทำข้อสอบ (อนุญาตสลับ/แบ่งหน้าจอไม่เกิน <strong>${MAX_ALLOWED_SWITCHES} ครั้ง</strong> ผ่อนผัน <strong>${GRACE_PERIOD_SECONDS} วินาที</strong>) หากเกินกำหนด ระบบจะ<strong>สิ้นสุดการสอบและส่งคะแนนพร้อมบันทึกพฤติกรรมให้ครูทันที</strong> และหากรีเฟรชหน้าจอ ระบบจะกู้คืนเวลาสอบและคำตอบเดิมต่อทันทีโดยไม่รีเซ็ตเวลา</span>`);
 
@@ -1334,7 +1337,7 @@ function testWrite() {
         }
 
         /* =========================================================================
-           5. การสร้างข้อสอบและสารบัญข้อสอบ (Render Exam & Navigator)
+           5. การสร้างข้อสอบ โหมดสลับดูโจทย์/ตัวเลือก และสารบัญข้อสอบ
            ========================================================================= */
         function renderSubQuestionControl(sub, ringColorClass = "focus:ring-emerald-500") {
             const onchangeHandler = "handleAnswerChange()";
@@ -1351,8 +1354,44 @@ function testWrite() {
                 class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 ${ringColorClass}">`;
         }
 
+        function switchCardView(cardKey, mode) {
+            const cardEl = document.getElementById(`card-${cardKey}`);
+            const panelQ = document.getElementById(`panel-q-${cardKey}`);
+            const panelA = document.getElementById(`panel-a-${cardKey}`);
+            const tabQ = document.getElementById(`tab-q-${cardKey}`);
+            const tabA = document.getElementById(`tab-a-${cardKey}`);
+            if (!cardEl || !panelQ || !panelA || !tabQ || !tabA) return;
+
+            const isEmerald = cardEl.dataset.accent === "emerald";
+            const activeCls = isEmerald
+                ? "bg-emerald-600 text-white shadow-sm"
+                : "bg-blue-600 text-white shadow-sm";
+            const inactiveCls = "bg-transparent text-slate-600 hover:bg-slate-200/70";
+            const baseTabCls = "flex-1 py-2.5 px-3 rounded-xl font-heading font-semibold text-xs sm:text-sm transition flex items-center justify-center gap-1.5";
+
+            if (mode === "answer") {
+                panelQ.classList.add("hidden");
+                panelA.classList.remove("hidden");
+                tabQ.className = `${baseTabCls} ${inactiveCls}`;
+                tabA.className = `${baseTabCls} ${activeCls}`;
+            } else {
+                panelA.classList.add("hidden");
+                panelQ.classList.remove("hidden");
+                tabQ.className = `${baseTabCls} ${activeCls}`;
+                tabA.className = `${baseTabCls} ${inactiveCls}`;
+            }
+
+            // เลื่อนกลับมาที่หัวข้อหากการ์ดอยู่สูงเกินขอบจอด้านบน (ช่วยบนมือถือเมื่อโจทย์/ตารางยาว)
+            const rect = cardEl.getBoundingClientRect();
+            if (rect.top < 80) {
+                cardEl.scrollIntoView({ behavior: "smooth", block: "start" });
+            }
+        }
+
         function renderPart2Card(q) {
             const qScore = getPart2QuestionScore(q);
+            const cardKey = `p2q${q.id}`;
+            const separateMode = CONFIG.separateQuestionAndChoices !== false;
             let bodyHTML = "";
 
             if (q.layout === "rows") {
@@ -1413,27 +1452,82 @@ function testWrite() {
                 bodyHTML = `<div class="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-50 border border-slate-200 rounded-2xl p-4">${fieldsHTML}</div>`;
             }
 
+            if (!separateMode) {
+                return `
+                    <article id="card-${cardKey}" class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-sm scroll-mt-24 space-y-4">
+                        <div class="flex items-start gap-3">
+                            <span class="px-3 py-1 rounded-xl bg-emerald-100 text-emerald-800 font-heading font-bold text-sm shrink-0">
+                                ${escapeHTML(q.title || `ตอนที่ 2 ข้อ ${q.id}`)}
+                            </span>
+                            <div class="flex-1 min-w-0">
+                                <p class="text-slate-900 font-medium text-base leading-relaxed">
+                                    ${escapeHTML(q.question)}
+                                    <span class="text-xs text-emerald-700 font-semibold ml-1">(${formatScore(qScore)} คะแนน)</span>
+                                </p>
+                                ${q.media || ""}
+                            </div>
+                        </div>
+                        ${bodyHTML}
+                    </article>`;
+            }
+
             return `
-                <article id="card-p2q${q.id}" class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-sm scroll-mt-24 space-y-4">
-                    <div class="flex items-start gap-3">
-                        <span class="px-3 py-1 rounded-xl bg-emerald-100 text-emerald-800 font-heading font-bold text-sm shrink-0">
-                            ${escapeHTML(q.title || `ตอนที่ 2 ข้อ ${q.id}`)}
+                <article id="card-${cardKey}" data-accent="emerald" class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-sm scroll-mt-24 space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <span class="px-3 py-1 rounded-xl bg-emerald-100 text-emerald-800 font-heading font-bold text-sm shrink-0">
+                                ${escapeHTML(q.title || `ตอนที่ 2 ข้อ ${q.id}`)}
+                            </span>
+                            <span class="text-xs text-emerald-700 font-semibold">(${formatScore(qScore)} คะแนน)</span>
+                        </div>
+                        <span id="badge-a-${cardKey}" class="text-xs font-heading font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">
+                            ยังไม่ตอบ
                         </span>
-                        <div class="flex-1 min-w-0">
-                            <p class="text-slate-900 font-medium text-base leading-relaxed">
-                                ${escapeHTML(q.question)}
-                                <span class="text-xs text-emerald-700 font-semibold ml-1">(${formatScore(qScore)} คะแนน)</span>
-                            </p>
-                            ${q.media || ""}
+                    </div>
+
+                    <!-- แถบปุ่มสลับดูโจทย์ / กรอกคำตอบ -->
+                    <div class="flex p-1 bg-slate-100 rounded-2xl gap-1">
+                        <button type="button" id="tab-q-${cardKey}" onclick="switchCardView('${cardKey}', 'question')"
+                            class="flex-1 py-2.5 px-3 rounded-xl font-heading font-semibold text-xs sm:text-sm transition flex items-center justify-center gap-1.5 bg-emerald-600 text-white shadow-sm">
+                            <span>ดูโจทย์ / รูปประกอบ</span>
+                        </button>
+                        <button type="button" id="tab-a-${cardKey}" onclick="switchCardView('${cardKey}', 'answer')"
+                            class="flex-1 py-2.5 px-3 rounded-xl font-heading font-semibold text-xs sm:text-sm transition flex items-center justify-center gap-1.5 bg-transparent text-slate-600 hover:bg-slate-200/70">
+                            <span>กรอกคำตอบ</span>
+                        </button>
+                    </div>
+
+                    <!-- มุมมองที่ 1: โจทย์และรูปประกอบ (ซ่อนช่องคำตอบ) -->
+                    <div id="panel-q-${cardKey}" class="space-y-4">
+                        <p class="text-slate-900 font-medium text-base leading-relaxed">${escapeHTML(q.question)}</p>
+                        ${q.media || ""}
+                        <div class="pt-1 flex justify-end">
+                            <button type="button" onclick="switchCardView('${cardKey}', 'answer')"
+                                class="px-4 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 font-heading font-semibold text-xs sm:text-sm transition inline-flex items-center gap-1.5">
+                                <span>ไปหน้ากรอกคำตอบ</span>
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                            </button>
                         </div>
                     </div>
-                    ${bodyHTML}
+
+                    <!-- มุมมองที่ 2: ช่องกรอกคำตอบ (ซ่อนโจทย์และรูปประกอบ) -->
+                    <div id="panel-a-${cardKey}" class="hidden space-y-4">
+                        <div class="flex items-center justify-between gap-2 text-xs text-slate-500">
+                            <span>กำลังแสดงเฉพาะช่องกรอกคำตอบ (สลับกลับไปดูโจทย์ได้ตลอดเวลา)</span>
+                            <button type="button" onclick="switchCardView('${cardKey}', 'question')"
+                                class="text-emerald-700 hover:underline font-heading font-semibold shrink-0">
+                                ← กลับไปดูโจทย์
+                            </button>
+                        </div>
+                        ${bodyHTML}
+                    </div>
                 </article>
             `;
         }
 
         function renderExam(options = {}) {
             const preserveOrder = Boolean(options.preserveOrder);
+            const separateMode = CONFIG.separateQuestionAndChoices !== false;
 
             // สุ่มลำดับตัวเลือกตอนที่ 1 (เว้นแต่เป็นการกู้คืนเซสชันหลังรีเฟรช ให้ใช้ลำดับเดิม)
             if (!preserveOrder) {
@@ -1462,6 +1556,7 @@ function testWrite() {
             p1.innerHTML = part1Questions.map((q) => {
                 const choiceOrder = examState.part1ChoiceOrders[q.id];
                 const qScore = Number(q.score ?? 1);
+                const cardKey = `q${q.id}`;
                 const choicesHTML = choiceOrder.map((origIdx, displayIdx) => `
                     <label class="choice-card block cursor-pointer select-none">
                         <input type="radio" name="q${q.id}" value="${origIdx}" class="sr-only" onchange="handleAnswerChange()">
@@ -1476,22 +1571,78 @@ function testWrite() {
                     </label>
                 `).join("");
 
+                if (!separateMode) {
+                    return `
+                        <article id="card-${cardKey}" class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-sm scroll-mt-24 space-y-4">
+                            <div class="flex items-start gap-3">
+                                <span class="w-9 h-9 rounded-xl bg-blue-100 text-blue-800 font-heading font-bold text-sm flex items-center justify-center shrink-0">
+                                    ${q.id}
+                                </span>
+                                <div class="flex-1 min-w-0">
+                                    <p class="text-slate-900 font-medium text-base leading-relaxed">
+                                        ${escapeHTML(q.question)}
+                                        <span class="text-xs text-blue-600 font-semibold ml-1">(${formatScore(qScore)} คะแนน)</span>
+                                    </p>
+                                    ${q.media || ""}
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                                ${choicesHTML}
+                            </div>
+                        </article>`;
+                }
+
                 return `
-                    <article id="card-q${q.id}" class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-sm scroll-mt-24 space-y-4">
-                        <div class="flex items-start gap-3">
-                            <span class="w-9 h-9 rounded-xl bg-blue-100 text-blue-800 font-heading font-bold text-sm flex items-center justify-center shrink-0">
-                                ${q.id}
+                    <article id="card-${cardKey}" data-accent="blue" class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-sm scroll-mt-24 space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-center gap-2">
+                                <span class="px-3 py-1 rounded-xl bg-blue-100 text-blue-800 font-heading font-bold text-sm shrink-0">
+                                    ข้อที่ ${q.id}
+                                </span>
+                                <span class="text-xs text-blue-600 font-semibold">(${formatScore(qScore)} คะแนน)</span>
+                            </div>
+                            <span id="badge-a-${cardKey}" class="text-xs font-heading font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">
+                                ยังไม่ตอบ
                             </span>
-                            <div class="flex-1 min-w-0">
-                                <p class="text-slate-900 font-medium text-base leading-relaxed">
-                                    ${escapeHTML(q.question)}
-                                    <span class="text-xs text-blue-600 font-semibold ml-1">(${formatScore(qScore)} คะแนน)</span>
-                                </p>
-                                ${q.media || ""}
+                        </div>
+
+                        <!-- แถบปุ่มสลับดูโจทย์ / ดูตัวเลือก -->
+                        <div class="flex p-1 bg-slate-100 rounded-2xl gap-1">
+                            <button type="button" id="tab-q-${cardKey}" onclick="switchCardView('${cardKey}', 'question')"
+                                class="flex-1 py-2.5 px-3 rounded-xl font-heading font-semibold text-xs sm:text-sm transition flex items-center justify-center gap-1.5 bg-blue-600 text-white shadow-sm">
+                                <span>อ่านโจทย์</span>
+                            </button>
+                            <button type="button" id="tab-a-${cardKey}" onclick="switchCardView('${cardKey}', 'answer')"
+                                class="flex-1 py-2.5 px-3 rounded-xl font-heading font-semibold text-xs sm:text-sm transition flex items-center justify-center gap-1.5 bg-transparent text-slate-600 hover:bg-slate-200/70">
+                                <span>ดูตัวเลือก / ตอบคำถาม</span>
+                            </button>
+                        </div>
+
+                        <!-- มุมมองที่ 1: โจทย์และสื่อประกอบ (ซ่อนตัวเลือก) -->
+                        <div id="panel-q-${cardKey}" class="space-y-4">
+                            <p class="text-slate-900 font-medium text-base leading-relaxed">${escapeHTML(q.question)}</p>
+                            ${q.media || ""}
+                            <div class="pt-1 flex justify-end">
+                                <button type="button" onclick="switchCardView('${cardKey}', 'answer')"
+                                    class="px-4 py-2.5 rounded-xl bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-800 font-heading font-semibold text-xs sm:text-sm transition inline-flex items-center gap-1.5">
+                                    <span>ไปดูตัวเลือกเพื่อตอบคำถาม</span>
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                                </button>
                             </div>
                         </div>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                            ${choicesHTML}
+
+                        <!-- มุมมองที่ 2: ตัวเลือก 4 ข้อ (ซ่อนโจทย์และสื่อประกอบ) -->
+                        <div id="panel-a-${cardKey}" class="hidden space-y-3">
+                            <div class="flex items-center justify-between gap-2 text-xs text-slate-500">
+                                <span>เลือกคำตอบสำหรับข้อที่ ${q.id} (สลับกลับไปอ่านโจทย์ได้ตลอดเวลา)</span>
+                                <button type="button" onclick="switchCardView('${cardKey}', 'question')"
+                                    class="text-blue-700 hover:underline font-heading font-semibold shrink-0">
+                                    ← กลับไปอ่านโจทย์
+                                </button>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                                ${choicesHTML}
+                            </div>
                         </div>
                     </article>
                 `;
@@ -1663,8 +1814,23 @@ function testWrite() {
             const activePage = EXAM_PAGES[examState.currentPage] || { qNums: [], p2Nums: [] };
 
             part1Questions.forEach((q) => {
-                const answered = document.querySelector(`input[name="q${q.id}"]:checked`) !== null;
+                const checked = document.querySelector(`input[name="q${q.id}"]:checked`);
+                const answered = checked !== null;
                 const btn = document.getElementById(`nav-q${q.id}`);
+                const cardBadge = document.getElementById(`badge-a-q${q.id}`);
+
+                if (cardBadge) {
+                    if (answered) {
+                        const order = examState.part1ChoiceOrders[q.id] || [];
+                        const displayNum = order.indexOf(Number(checked.value)) + 1;
+                        cardBadge.textContent = `เลือกแล้ว: ตัวเลือก ${displayNum > 0 ? displayNum : ""}`;
+                        cardBadge.className = "text-xs font-heading font-semibold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800";
+                    } else {
+                        cardBadge.textContent = "ยังไม่ตอบ";
+                        cardBadge.className = "text-xs font-heading font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600";
+                    }
+                }
+
                 if (!btn) return;
                 const ringClass = activePage.qNums.includes(q.id) ? " ring-2 ring-indigo-500 ring-offset-1" : "";
 
@@ -1677,8 +1843,28 @@ function testWrite() {
             });
 
             part2Questions.forEach((q) => {
-                const ok = isPart2Complete(q.id);
+                const subs = getPart2SubQuestions(q);
+                const filledCount = subs.filter(sub => {
+                    const el = document.getElementById(sub.id);
+                    return el && el.value.trim() !== "";
+                }).length;
+                const ok = subs.length > 0 && filledCount === subs.length;
                 const btn = document.getElementById(`nav-p2q${q.id}`);
+                const cardBadge = document.getElementById(`badge-a-p2q${q.id}`);
+
+                if (cardBadge) {
+                    if (ok) {
+                        cardBadge.textContent = `ตอบครบแล้ว (${filledCount}/${subs.length})`;
+                        cardBadge.className = "text-xs font-heading font-semibold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800";
+                    } else if (filledCount > 0) {
+                        cardBadge.textContent = `ตอบแล้ว ${filledCount}/${subs.length} ข้อย่อย`;
+                        cardBadge.className = "text-xs font-heading font-semibold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800";
+                    } else {
+                        cardBadge.textContent = `ยังไม่ตอบ (0/${subs.length})`;
+                        cardBadge.className = "text-xs font-heading font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600";
+                    }
+                }
+
                 if (!btn) return;
                 const ringClass = activePage.p2Nums.includes(q.id) ? " ring-2 ring-indigo-500 ring-offset-1" : "";
 
