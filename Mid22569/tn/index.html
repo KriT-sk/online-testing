@@ -24,7 +24,7 @@
     </script>
     <style>
         html, body {
-            /* ป้องกันการลากหน้าจอลงเพื่อรีเฟรช (Pull-to-Refresh) บนมือถือ */
+            /* ป้องกันการลากหน้าจอลงเพื่อรีเฟรช (Pull-to-Refresh) ระดับ Native โดยไม่บล็อกการเลื่อน */
             overscroll-behavior-y: none;
         }
         body {
@@ -137,6 +137,25 @@
         .part1-card.is-collapsed:hover {
             background-color: #ecfdf5;
         }
+        /* ป้ายสถานะการตอบในการ์ดข้อสอบ (ลดการสลับคลาส Tailwind ซ้ำ) */
+        .status-badge {
+            font-family: 'Prompt', 'Sarabun', sans-serif;
+            font-weight: 600;
+            font-size: 0.75rem;
+            line-height: 1rem;
+            padding: 0.25rem 0.625rem;
+            border-radius: 9999px;
+            background-color: #f1f5f9;
+            color: #475569;
+        }
+        .status-badge.is-done {
+            background-color: #d1fae5;
+            color: #065f46;
+        }
+        .status-badge.is-partial {
+            background-color: #fef3c7;
+            color: #92400e;
+        }
         /* แท็บสลับดูโจทย์ / ตัวเลือก */
         .view-tab-btn {
             flex: 1 1 0%;
@@ -202,6 +221,44 @@
         }
         .nav-q-btn.is-current-page {
             box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px #6366f1;
+        }
+        /* ปุ่มเลขหน้าข้อสอบ (สร้างครั้งเดียวตอน renderExam ไม่เขียนทับ innerHTML) */
+        .page-num-btn {
+            min-width: 2.1rem;
+            height: 2rem;
+            padding-left: 0.5rem;
+            padding-right: 0.5rem;
+            border-radius: 0.75rem;
+            font-family: 'Prompt', 'Sarabun', sans-serif;
+            font-weight: 700;
+            font-size: 0.75rem;
+            border: 1px solid #e2e8f0;
+            background-color: #ffffff;
+            color: #475569;
+            transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+        }
+        .page-num-btn:hover {
+            border-color: #60a5fa;
+        }
+        .page-num-btn.is-complete {
+            border-color: #6ee7b7;
+            background-color: #ecfdf5;
+            color: #047857;
+        }
+        .page-num-btn.is-complete:hover {
+            border-color: #10b981;
+        }
+        .page-num-btn.is-active-p1 {
+            border-color: #2563eb;
+            background-color: #2563eb;
+            color: #ffffff;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12);
+        }
+        .page-num-btn.is-active-p2 {
+            border-color: #059669;
+            background-color: #059669;
+            color: #ffffff;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12);
         }
         /* บล็อกการสั่งพิมพ์หรือบันทึกเป็น PDF */
         @media print {
@@ -901,6 +958,8 @@
 
         const examState = {
             student: { name: "", className: "", number: "" },
+            answers: { p1: {}, p2: {} },
+            lastMissingKey: "",
             startTime: null,
             endTime: null,
             remainingSeconds: 3600,
@@ -1255,9 +1314,33 @@ function testWrite() {
         }
 
         /* =========================================================================
-           3. ระบบบันทึกและกู้คืนสถานะการสอบ (ป้องกันการรีเฟรชเพื่อรีเซ็ตเวลา/ข้อสอบ)
+           3. ระบบเก็บคำตอบในหน่วยความจำ และบันทึก/กู้คืนสถานะการสอบ
            ========================================================================= */
         let textInputDebounceTimer = null;
+
+        function isPart1Answered(qId) {
+            const val = examState.answers.p1[qId];
+            return val !== undefined && val !== null;
+        }
+
+        function syncPart2AnswerValue(el) {
+            if (!el || !el.id) return;
+            const val = el.value;
+            if (val !== "") {
+                examState.answers.p2[el.id] = val;
+            } else {
+                delete examState.answers.p2[el.id];
+            }
+        }
+
+        function handlePart2ControlChange(el, immediate = true) {
+            syncPart2AnswerValue(el);
+            if (immediate) {
+                handleAnswerChange();
+            } else {
+                handleTextInputChange();
+            }
+        }
 
         function flushPendingAnswerSave() {
             if (textInputDebounceTimer) {
@@ -1277,37 +1360,58 @@ function testWrite() {
             }, 350);
         }
 
+        // อ่านคำตอบจากหน่วยความจำโดยตรง (ไม่ต้องกวาด DOM ซ้ำทุกครั้งที่แตะ)
         function collectCurrentAnswers() {
-            const p1 = {};
+            return {
+                p1: Object.assign({}, examState.answers.p1),
+                p2: Object.assign({}, examState.answers.p2)
+            };
+        }
+
+        // ซิงก์คำตอบจาก DOM เข้าระบบครั้งเดียวก่อนตรวจคะแนน (รองรับกรณี Browser Autofill)
+        function syncAllAnswersFromDOM() {
             part1Questions.forEach((q) => {
                 const checked = document.querySelector(`input[name="q${q.id}"]:checked`);
-                if (checked) p1[q.id] = Number(checked.value);
+                if (checked) {
+                    examState.answers.p1[q.id] = Number(checked.value);
+                } else {
+                    delete examState.answers.p1[q.id];
+                }
             });
-
-            const p2 = {};
             part2Questions.forEach((q) => {
                 getPart2SubQuestions(q).forEach((sub) => {
                     const el = document.getElementById(sub.id);
-                    if (el && el.value !== "") p2[sub.id] = el.value;
+                    if (el && el.value !== "") {
+                        examState.answers.p2[sub.id] = el.value;
+                    } else {
+                        delete examState.answers.p2[sub.id];
+                    }
                 });
             });
-
-            return { p1, p2 };
         }
 
         function applySavedAnswers(savedAnswers) {
+            examState.answers = { p1: {}, p2: {} };
             if (!savedAnswers) return;
+
             if (savedAnswers.p1) {
                 Object.keys(savedAnswers.p1).forEach((qId) => {
-                    const val = savedAnswers.p1[qId];
+                    const val = Number(savedAnswers.p1[qId]);
+                    if (isNaN(val)) return;
                     const radio = document.querySelector(`input[name="q${qId}"][value="${val}"]`);
-                    if (radio) radio.checked = true;
+                    if (radio) {
+                        radio.checked = true;
+                        examState.answers.p1[qId] = val;
+                    }
                 });
             }
             if (savedAnswers.p2) {
                 Object.keys(savedAnswers.p2).forEach((subId) => {
                     const el = document.getElementById(subId);
-                    if (el) el.value = savedAnswers.p2[subId];
+                    if (el && savedAnswers.p2[subId] !== undefined && savedAnswers.p2[subId] !== "") {
+                        el.value = savedAnswers.p2[subId];
+                        examState.answers.p2[subId] = el.value;
+                    }
                 });
             }
         }
@@ -1358,6 +1462,8 @@ function testWrite() {
             if (!saved) return false;
 
             examState.student = saved.student;
+            examState.answers = { p1: {}, p2: {} };
+            examState.lastMissingKey = "";
             examState.startTime = saved.startTime || Date.now();
             examState.endTime = saved.endTime;
             examState.currentPage = Math.max(0, Math.min(EXAM_PAGES.length - 1, Number(saved.currentPage || 0)));
@@ -1383,10 +1489,9 @@ function testWrite() {
                 isLandscape: window.innerWidth >= window.innerHeight
             };
 
-            renderExam({ preserveOrder: true });
+            renderExam({ preserveOrder: true, initialPage: examState.currentPage });
             applySavedAnswers(saved.answers);
             collapseAllAnsweredPart1();
-            goToExamPage(examState.currentPage, { skipScroll: true });
             updateProgress();
 
             document.getElementById("displayStudentName").textContent = examState.student.name;
@@ -1422,7 +1527,7 @@ function testWrite() {
         }
 
         /* =========================================================================
-           4. ระบบป้องกันการรีเฟรชหน้าจอ และปุ่มย้อนกลับ (Refresh & Back Protection)
+           4. ระบบป้องกันการรีเฟรชหน้าจอ และปุ่มย้อนกลับ (ไม่ใช้ non-passive touchmove)
            ========================================================================= */
         function armBackButtonGuard() {
             try {
@@ -1465,32 +1570,6 @@ function testWrite() {
                 armBackButtonGuard();
                 showToast("ไม่อนุญาตให้กดย้อนกลับขณะทำแบบทดสอบ", "error");
             });
-
-            let touchStartY = 0;
-            let touchStartX = 0;
-            window.addEventListener("touchstart", (e) => {
-                if (!examState.isExamActive || examState.submitted || e.touches.length !== 1) return;
-                touchStartY = e.touches[0].clientY;
-                touchStartX = e.touches[0].clientX;
-            }, { passive: true });
-
-            window.addEventListener("touchmove", (e) => {
-                if (!examState.isExamActive || examState.submitted || e.touches.length !== 1) return;
-                const scrollTop = window.scrollY || document.documentElement.scrollTop || 0;
-                if (scrollTop > 0) return;
-
-                const deltaY = e.touches[0].clientY - touchStartY;
-                const deltaX = e.touches[0].clientX - touchStartX;
-
-                if (deltaY > 12 && Math.abs(deltaY) > Math.abs(deltaX)) {
-                    const scrollableParent = e.target && e.target.closest
-                        ? e.target.closest(".overflow-y-auto, textarea, select")
-                        : null;
-                    if (!scrollableParent && e.cancelable) {
-                        e.preventDefault();
-                    }
-                }
-            }, { passive: false });
         }
 
         /* =========================================================================
@@ -1534,17 +1613,12 @@ function testWrite() {
             }
         }
 
+        // ทำงานแบบ O(1) ไม่กวาด DOM ทั้งหน้าเมื่อไม่ได้กดปุ่มอ่านโจทย์ค้างไว้
         function hideAllHeldQuestions() {
-            if (activeHeldQuestionId !== null) {
-                setQuestionHoldVisible(activeHeldQuestionId, false);
-            }
-            document.querySelectorAll('[id^="q-content-"]').forEach((el) => {
-                if (!el.classList.contains("q-hidden-content")) {
-                    const qId = Number(el.id.replace("q-content-", ""));
-                    if (!isNaN(qId)) setQuestionHoldVisible(qId, false);
-                }
-            });
+            if (activeHeldQuestionId === null) return;
+            const heldId = activeHeldQuestionId;
             activeHeldQuestionId = null;
+            setQuestionHoldVisible(heldId, false);
         }
 
         function startHoldQuestion(event, qId) {
@@ -1672,7 +1746,7 @@ function testWrite() {
             const toggleIcon = document.getElementById(`toggle-collapse-icon-${cardKey}`);
             if (!cardEl || !bodyEl) return;
 
-            const isAnswered = document.querySelector(`input[name="q${qId}"]:checked`) !== null;
+            const isAnswered = isPart1Answered(qId);
             const shouldCollapse = Boolean(collapsed && isAnswered);
             examState.collapsedPart1Ids[qId] = shouldCollapse;
 
@@ -1700,12 +1774,12 @@ function testWrite() {
         }
 
         function handlePart1HeaderClick(qId) {
-            const isAnswered = document.querySelector(`input[name="q${qId}"]:checked`) !== null;
-            if (!isAnswered) return;
+            if (!isPart1Answered(qId)) return;
             togglePart1Collapse(qId);
         }
 
-        function handlePart1ChoiceChange(qId) {
+        function handlePart1ChoiceChange(qId, origIdx) {
+            examState.answers.p1[qId] = Number(origIdx);
             handleAnswerChange();
             clearTimeout(part1CollapseTimers[qId]);
             part1CollapseTimers[qId] = setTimeout(() => {
@@ -1715,21 +1789,20 @@ function testWrite() {
 
         function collapseAllAnsweredPart1() {
             part1Questions.forEach((q) => {
-                const isAnswered = document.querySelector(`input[name="q${q.id}"]:checked`) !== null;
-                setPart1Collapsed(q.id, isAnswered);
+                setPart1Collapsed(q.id, isPart1Answered(q.id));
             });
         }
 
         function renderSubQuestionControl(sub, ringColorClass = "focus:ring-emerald-500") {
             if (sub.type === "select" && Array.isArray(sub.options)) {
                 const order = examState.part2OptionOrders[sub.id];
-                return `<select id="${escapeHTML(sub.id)}" onchange="handleAnswerChange()"
+                return `<select id="${escapeHTML(sub.id)}" onchange="handlePart2ControlChange(this, true)"
                     class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 ${ringColorClass}">
                     ${buildSelectOptionsByOrder(sub.placeholder, sub.options, order)}
                 </select>`;
             }
             const inputMode = sub.type === "number" ? 'inputmode="decimal"' : "";
-            return `<input type="text" ${inputMode} id="${escapeHTML(sub.id)}" oninput="handleTextInputChange()" onchange="handleAnswerChange()"
+            return `<input type="text" ${inputMode} id="${escapeHTML(sub.id)}" oninput="handlePart2ControlChange(this, false)" onchange="handlePart2ControlChange(this, true)"
                 placeholder="${escapeHTML(sub.placeholder || "กรอกคำตอบ...")}"
                 class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 ${ringColorClass}">`;
         }
@@ -1773,10 +1846,10 @@ function testWrite() {
                 const rows = getPart2SubQuestions(q).map(sub => {
                     const formattedLabel = escapeHTML(sub.label).replace(/ {2,}/g, (m) => "&nbsp;".repeat(m.length));
                     const ctrl = sub.type === "select" && Array.isArray(sub.options)
-                        ? `<select id="${escapeHTML(sub.id)}" onchange="handleAnswerChange()" class="sm:col-span-7 px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        ? `<select id="${escapeHTML(sub.id)}" onchange="handlePart2ControlChange(this, true)" class="sm:col-span-7 px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
                             ${buildSelectOptionsByOrder(sub.placeholder, sub.options, examState.part2OptionOrders[sub.id])}
                            </select>`
-                        : `<input type="text" ${sub.type === "number" ? 'inputmode="decimal"' : ""} id="${escapeHTML(sub.id)}" oninput="handleTextInputChange()" onchange="handleAnswerChange()" placeholder="${escapeHTML(sub.placeholder || "")}"
+                        : `<input type="text" ${sub.type === "number" ? 'inputmode="decimal"' : ""} id="${escapeHTML(sub.id)}" oninput="handlePart2ControlChange(this, false)" onchange="handlePart2ControlChange(this, true)" placeholder="${escapeHTML(sub.placeholder || "")}"
                             class="sm:col-span-7 px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">`;
                     return `<div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
                         <span class="sm:col-span-5 text-sm font-semibold text-slate-800">${formattedLabel}</span>
@@ -1798,10 +1871,10 @@ function testWrite() {
 
                     const itemsHTML = (group.subQuestions || []).map(sub => {
                         const ctrl = sub.type === "select" && Array.isArray(sub.options)
-                            ? `<select id="${escapeHTML(sub.id)}" onchange="handleAnswerChange()" class="flex-1 px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 ${ringCls}">
+                            ? `<select id="${escapeHTML(sub.id)}" onchange="handlePart2ControlChange(this, true)" class="flex-1 px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 ${ringCls}">
                                 ${buildSelectOptionsByOrder(sub.placeholder, sub.options, examState.part2OptionOrders[sub.id])}
                                </select>`
-                            : `<input type="text" ${sub.type === "number" ? 'inputmode="decimal"' : ""} id="${escapeHTML(sub.id)}" oninput="handleTextInputChange()" onchange="handleAnswerChange()" placeholder="${escapeHTML(sub.placeholder || "")}"
+                            : `<input type="text" ${sub.type === "number" ? 'inputmode="decimal"' : ""} id="${escapeHTML(sub.id)}" oninput="handlePart2ControlChange(this, false)" onchange="handlePart2ControlChange(this, true)" placeholder="${escapeHTML(sub.placeholder || "")}"
                                 class="flex-1 px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 ${ringCls}">`;
                         return `<div class="flex items-center gap-2 bg-white p-3 rounded-xl border border-slate-200">
                             <span class="text-sm font-semibold text-slate-800 shrink-0">${escapeHTML(sub.label)}</span>
@@ -1854,7 +1927,7 @@ function testWrite() {
                             </span>
                             <span class="text-xs text-emerald-700 font-semibold">(${formatScore(qScore)} คะแนน)</span>
                         </div>
-                        <span id="badge-a-${cardKey}" class="text-xs font-heading font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">
+                        <span id="badge-a-${cardKey}" class="status-badge">
                             ยังไม่ตอบ
                         </span>
                     </div>
@@ -1901,8 +1974,10 @@ function testWrite() {
 
         function renderExam(options = {}) {
             const preserveOrder = Boolean(options.preserveOrder);
+            const initialPage = typeof options.initialPage === "number" ? options.initialPage : 0;
             const separateMode = CONFIG.separateQuestionAndChoices !== false;
             const holdPart1Mode = CONFIG.holdToRevealPart1 !== false;
+            examState.lastMissingKey = "";
 
             if (!preserveOrder) {
                 examState.part1ChoiceOrders = {};
@@ -1933,7 +2008,7 @@ function testWrite() {
                 const cardKey = `q${q.id}`;
                 const choicesHTML = choiceOrder.map((origIdx, displayIdx) => `
                     <label class="choice-card block cursor-pointer select-none">
-                        <input type="radio" name="q${q.id}" value="${origIdx}" class="sr-only" onchange="handlePart1ChoiceChange(${q.id})">
+                        <input type="radio" name="q${q.id}" value="${origIdx}" class="sr-only" onchange="handlePart1ChoiceChange(${q.id}, ${origIdx})">
                         <div class="choice-box h-full rounded-2xl border-2 border-slate-200 bg-white hover:border-blue-300 hover:bg-slate-50/70 p-3.5 transition-colors flex ${q.isSvgChoices ? "flex-col items-center gap-2" : "items-center gap-3"}">
                             <span class="choice-badge w-7 h-7 rounded-full border border-slate-300 bg-slate-50 text-slate-700 font-heading font-bold text-xs flex items-center justify-center shrink-0">
                                 ${displayIdx + 1}
@@ -1954,7 +2029,7 @@ function testWrite() {
                             <span class="text-xs text-blue-600 font-semibold shrink-0">(${formatScore(qScore)} คะแนน)</span>
                         </div>
                         <div class="flex items-center gap-2">
-                            <span id="badge-a-${cardKey}" class="text-xs font-heading font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">
+                            <span id="badge-a-${cardKey}" class="status-badge">
                                 ยังไม่ตอบ
                             </span>
                             <button type="button" id="toggle-collapse-${cardKey}" onclick="event.stopPropagation(); togglePart1Collapse(${q.id})"
@@ -2031,7 +2106,8 @@ function testWrite() {
             p2.innerHTML = part2Questions.map(renderPart2Card).join("");
 
             buildNavigator();
-            goToExamPage(0, { skipScroll: true });
+            buildPageButtons();
+            goToExamPage(initialPage, { skipScroll: true, skipSave: true });
         }
 
         function handleAnswerChange() {
@@ -2053,6 +2129,14 @@ function testWrite() {
             nav.innerHTML = html;
         }
 
+        function buildPageButtons() {
+            const container = document.getElementById("pageNumberButtons");
+            if (!container) return;
+            container.innerHTML = EXAM_PAGES.map((page, idx) =>
+                `<button type="button" id="page-btn-${idx}" onclick="goToExamPage(${idx})" title="${escapeHTML(page.title)}" class="page-num-btn">${idx + 1}</button>`
+            ).join("");
+        }
+
         function getPageIndexForCard(cardId) {
             const idx = EXAM_PAGES.findIndex(page => page.cardIds.includes(cardId));
             return idx >= 0 ? idx : 0;
@@ -2061,7 +2145,7 @@ function testWrite() {
         function isExamPageComplete(pageIndex) {
             const page = EXAM_PAGES[pageIndex];
             if (!page) return false;
-            const p1Ok = page.qNums.every(qId => document.querySelector(`input[name="q${qId}"]:checked`) !== null);
+            const p1Ok = page.qNums.every(qId => isPart1Answered(qId));
             const p2Ok = page.p2Nums.every(qId => isPart2Complete(qId));
             return p1Ok && p2Ok;
         }
@@ -2112,7 +2196,7 @@ function testWrite() {
             document.getElementById("submitExamCard").classList.toggle("hidden", !isLastPage);
 
             updateProgress();
-            if (examState.isExamActive && !examState.submitted) {
+            if (!options.skipSave && examState.isExamActive && !examState.submitted) {
                 saveActiveSession();
             }
 
@@ -2141,28 +2225,18 @@ function testWrite() {
             if (examState.currentPage < EXAM_PAGES.length - 1) goToExamPage(examState.currentPage + 1);
         }
 
+        // สลับเฉพาะคลาส CSS คงที่บนปุ่มเลขหน้าที่มีอยู่แล้ว ไม่เขียนทับ innerHTML
         function updatePageButtonsUI() {
-            const container = document.getElementById("pageNumberButtons");
-            if (!container) return;
-
-            container.innerHTML = EXAM_PAGES.map((page, idx) => {
+            EXAM_PAGES.forEach((page, idx) => {
+                const btn = document.getElementById(`page-btn-${idx}`);
+                if (!btn) return;
                 const isActive = idx === examState.currentPage;
-                const isComplete = isExamPageComplete(idx);
-                let btnClass = "border-slate-200 bg-white text-slate-600 hover:border-blue-400";
+                const isComplete = !isActive && isExamPageComplete(idx);
 
-                if (isActive) {
-                    btnClass = page.part === 2
-                        ? "border-emerald-600 bg-emerald-600 text-white shadow-sm"
-                        : "border-blue-600 bg-blue-600 text-white shadow-sm";
-                } else if (isComplete) {
-                    btnClass = "border-emerald-300 bg-emerald-50 text-emerald-700 hover:border-emerald-500";
-                }
-
-                return `<button type="button" onclick="goToExamPage(${idx})" title="${escapeHTML(page.title)}"
-                    class="min-w-[2.1rem] h-8 px-2 rounded-xl text-xs font-heading font-bold border transition ${btnClass}">
-                    ${idx + 1}
-                </button>`;
-            }).join("");
+                btn.classList.toggle("is-active-p1", isActive && page.part === 1);
+                btn.classList.toggle("is-active-p2", isActive && page.part === 2);
+                btn.classList.toggle("is-complete", isComplete);
+            });
         }
 
         function scrollToCard(cardId) {
@@ -2183,37 +2257,41 @@ function testWrite() {
             const q = part2Questions.find(item => item.id === qId);
             if (!q) return false;
             const subs = getPart2SubQuestions(q);
-            return subs.every(sub => {
-                const el = document.getElementById(sub.id);
-                return el && el.value.trim() !== "";
+            return subs.length > 0 && subs.every(sub => {
+                const val = examState.answers.p2[sub.id];
+                return val !== undefined && String(val).trim() !== "";
             });
         }
 
         function updateProgress() {
             let done = 0;
             const activePage = EXAM_PAGES[examState.currentPage] || { qNums: [], p2Nums: [] };
+            const missingP1 = [];
+            const missingP2 = [];
 
             part1Questions.forEach((q) => {
-                const checked = document.querySelector(`input[name="q${q.id}"]:checked`);
-                const answered = checked !== null;
+                const selectedVal = examState.answers.p1[q.id];
+                const answered = selectedVal !== undefined && selectedVal !== null;
                 const btn = document.getElementById(`nav-q${q.id}`);
                 const cardBadge = document.getElementById(`badge-a-q${q.id}`);
 
                 if (cardBadge) {
                     if (answered) {
                         const order = examState.part1ChoiceOrders[q.id] || [];
-                        const displayNum = order.indexOf(Number(checked.value)) + 1;
+                        const displayNum = order.indexOf(Number(selectedVal)) + 1;
                         cardBadge.textContent = `เลือกแล้ว: ตัวเลือก ${displayNum > 0 ? displayNum : ""}`;
-                        cardBadge.classList.remove("bg-slate-100", "text-slate-600");
-                        cardBadge.classList.add("bg-emerald-100", "text-emerald-800");
+                        cardBadge.classList.add("is-done");
                     } else {
                         cardBadge.textContent = "ยังไม่ตอบ";
-                        cardBadge.classList.remove("bg-emerald-100", "text-emerald-800");
-                        cardBadge.classList.add("bg-slate-100", "text-slate-600");
+                        cardBadge.classList.remove("is-done");
                     }
                 }
 
-                if (answered) done++;
+                if (answered) {
+                    done++;
+                } else {
+                    missingP1.push(q.id);
+                }
                 if (!btn) return;
                 btn.classList.toggle("is-done-p1", answered);
                 btn.classList.toggle("is-current-page", activePage.qNums.includes(q.id));
@@ -2222,32 +2300,30 @@ function testWrite() {
             part2Questions.forEach((q) => {
                 const subs = getPart2SubQuestions(q);
                 const filledCount = subs.filter(sub => {
-                    const el = document.getElementById(sub.id);
-                    return el && el.value.trim() !== "";
+                    const val = examState.answers.p2[sub.id];
+                    return val !== undefined && String(val).trim() !== "";
                 }).length;
                 const ok = subs.length > 0 && filledCount === subs.length;
                 const btn = document.getElementById(`nav-p2q${q.id}`);
                 const cardBadge = document.getElementById(`badge-a-p2q${q.id}`);
 
                 if (cardBadge) {
-                    cardBadge.classList.remove(
-                        "bg-slate-100", "text-slate-600",
-                        "bg-amber-100", "text-amber-800",
-                        "bg-emerald-100", "text-emerald-800"
-                    );
+                    cardBadge.classList.toggle("is-done", ok);
+                    cardBadge.classList.toggle("is-partial", !ok && filledCount > 0);
                     if (ok) {
                         cardBadge.textContent = `ตอบครบแล้ว (${filledCount}/${subs.length})`;
-                        cardBadge.classList.add("bg-emerald-100", "text-emerald-800");
                     } else if (filledCount > 0) {
                         cardBadge.textContent = `ตอบแล้ว ${filledCount}/${subs.length} ข้อย่อย`;
-                        cardBadge.classList.add("bg-amber-100", "text-amber-800");
                     } else {
                         cardBadge.textContent = `ยังไม่ตอบ (0/${subs.length})`;
-                        cardBadge.classList.add("bg-slate-100", "text-slate-600");
                     }
                 }
 
-                if (ok) done++;
+                if (ok) {
+                    done++;
+                } else {
+                    missingP2.push(q.id);
+                }
                 if (!btn) return;
                 btn.classList.toggle("is-done-p2", ok);
                 btn.classList.toggle("is-current-page", activePage.p2Nums.includes(q.id));
@@ -2257,12 +2333,16 @@ function testWrite() {
             document.getElementById("progressCountText").textContent = `${done} / ${TOTAL_QUESTIONS_COUNT} ข้อ`;
             document.getElementById("progressBarFill").style.width = `${pct}%`;
             updatePageButtonsUI();
-            updateSubmitButtonsState();
+            updateSubmitButtonsState({
+                missingP1,
+                missingP2,
+                totalMissing: missingP1.length + missingP2.length
+            });
         }
 
         function getMissingQuestions() {
             const missingP1 = part1Questions
-                .filter(q => !document.querySelector(`input[name="q${q.id}"]:checked`))
+                .filter(q => !isPart1Answered(q.id))
                 .map(q => q.id);
             const missingP2 = part2Questions
                 .filter(q => !isPart2Complete(q.id))
@@ -2274,9 +2354,10 @@ function testWrite() {
             };
         }
 
-        function updateSubmitButtonsState() {
-            const { missingP1, missingP2, totalMissing } = getMissingQuestions();
+        function updateSubmitButtonsState(missingInfo = null) {
+            const { missingP1, missingP2, totalMissing } = missingInfo || getMissingQuestions();
             const isComplete = totalMissing === 0;
+            const isLastPage = examState.currentPage === EXAM_PAGES.length - 1;
 
             const mainBtn = document.getElementById("mainSubmitBtn");
             const mainBtnText = document.getElementById("mainSubmitBtnText");
@@ -2300,18 +2381,24 @@ function testWrite() {
                     quickStatus.className = "text-emerald-700 font-semibold";
                 }
                 if (missingNotice) missingNotice.classList.add("hidden");
+                examState.lastMissingKey = "";
             } else {
                 if (mainBtnText) mainBtnText.textContent = `ส่งคำตอบและตรวจคะแนน (เหลืออีก ${totalMissing} ข้อ)`;
                 if (quickStatus) {
                     quickStatus.textContent = `ต้องตอบให้ครบทุกข้อจึงจะกดส่งได้ (ยังเหลืออีก ${totalMissing} ข้อ)`;
                     quickStatus.className = "text-amber-700 font-medium";
                 }
-                if (missingNotice) {
-                    const missingBtns = [
-                        ...missingP1.map(id => `<button type="button" onclick="scrollToCard('card-q${id}')" class="px-2.5 py-1 rounded-lg bg-white border border-amber-300 hover:bg-amber-100 text-amber-900 font-semibold transition">ข้อ ${id}</button>`),
-                        ...missingP2.map(id => `<button type="button" onclick="scrollToCard('card-p2q${id}')" class="px-2.5 py-1 rounded-lg bg-white border border-amber-300 hover:bg-amber-100 text-amber-900 font-semibold transition">ตอนที่ 2 ข้อ ${id}</button>`)
-                    ];
-                    missingNotice.innerHTML = `<p class="font-semibold mb-2">ยังตอบไม่ครบอีก ${totalMissing} ข้อ (คลิกหมายเลขข้อเพื่อย้อนกลับไปตอบ):</p><div class="flex flex-wrap justify-center gap-1.5">${missingBtns.join("")}</div>`;
+                // สร้างปุ่มข้อที่ยังไม่ได้ทำเฉพาะเมื่ออยู่หน้าสุดท้ายและรายการเปลี่ยนแปลง
+                if (missingNotice && isLastPage) {
+                    const missingKey = `${missingP1.join(",")}|${missingP2.join(",")}`;
+                    if (missingKey !== examState.lastMissingKey) {
+                        examState.lastMissingKey = missingKey;
+                        const missingBtns = [
+                            ...missingP1.map(id => `<button type="button" onclick="scrollToCard('card-q${id}')" class="px-2.5 py-1 rounded-lg bg-white border border-amber-300 hover:bg-amber-100 text-amber-900 font-semibold transition">ข้อ ${id}</button>`),
+                            ...missingP2.map(id => `<button type="button" onclick="scrollToCard('card-p2q${id}')" class="px-2.5 py-1 rounded-lg bg-white border border-amber-300 hover:bg-amber-100 text-amber-900 font-semibold transition">ตอนที่ 2 ข้อ ${id}</button>`)
+                        ];
+                        missingNotice.innerHTML = `<p class="font-semibold mb-2">ยังตอบไม่ครบอีก ${totalMissing} ข้อ (คลิกหมายเลขข้อเพื่อย้อนกลับไปตอบ):</p><div class="flex flex-wrap justify-center gap-1.5">${missingBtns.join("")}</div>`;
+                    }
                     missingNotice.classList.remove("hidden");
                 }
             }
@@ -2332,6 +2419,8 @@ function testWrite() {
             }
 
             examState.student = { name, className, number };
+            examState.answers = { p1: {}, p2: {} };
+            examState.lastMissingKey = "";
             examState.startTime = Date.now();
             examState.endTime = examState.startTime + (EXAM_DURATION_SECONDS * 1000);
             examState.remainingSeconds = EXAM_DURATION_SECONDS;
@@ -2368,8 +2457,7 @@ function testWrite() {
             clearPart1CollapseTimers();
             examState.collapsedPart1Ids = {};
 
-            renderExam({ preserveOrder: false });
-            updateProgress();
+            renderExam({ preserveOrder: false, initialPage: 0 });
             saveActiveSession();
             armBackButtonGuard();
 
@@ -3267,6 +3355,8 @@ function testWrite() {
             if (examState.submitted) return;
             clearTimeout(textInputDebounceTimer);
             textInputDebounceTimer = null;
+            syncAllAnswersFromDOM();
+
             examState.submitted = true;
             examState.isExamActive = false;
             examState.submitReason = reason;
@@ -3294,8 +3384,8 @@ function testWrite() {
             const part1Review = [];
 
             part1Questions.forEach((q) => {
-                const selectedEl = document.querySelector(`input[name="q${q.id}"]:checked`);
-                const userVal = selectedEl ? Number(selectedEl.value) : null;
+                const rawVal = examState.answers.p1[q.id];
+                const userVal = rawVal !== undefined && rawVal !== null ? Number(rawVal) : null;
                 const isCorrect = userVal === q.answer;
                 const qScore = Number(q.score ?? 1);
                 if (isCorrect) {
@@ -3323,8 +3413,7 @@ function testWrite() {
 
             part2Questions.forEach((q) => {
                 getPart2SubQuestions(q).forEach((sub) => {
-                    const el = document.getElementById(sub.id);
-                    const userVal = el ? el.value.trim() : "";
+                    const userVal = String(examState.answers.p2[sub.id] ?? "").trim();
                     const ok = checkPart2SubAnswer(sub, userVal);
                     const pts = Number(sub.pts || 0);
                     if (ok) {
@@ -3800,6 +3889,8 @@ function testWrite() {
             clearPart1CollapseTimers();
             clearInterval(examState.timerInterval);
             clearActiveSession();
+            examState.answers = { p1: {}, p2: {} };
+            examState.lastMissingKey = "";
             examState.submitted = false;
             examState.isExamActive = false;
             examState.currentPage = 0;
@@ -3838,9 +3929,14 @@ function testWrite() {
             document.getElementById("resultSection").classList.add("hidden");
             document.getElementById("introSection").classList.remove("hidden");
             document.getElementById("studentForm").reset();
-            renderExam({ preserveOrder: false });
-            updateProgress();
-            window.scrollTo({ top: 0, behavior: "smooth" });
+
+            // ล้าง DOM ข้อสอบเพื่อคืนหน่วยความจำขณะกลับไปหน้าลงทะเบียน
+            document.getElementById("part1Container").innerHTML = "";
+            document.getElementById("part2Container").innerHTML = "";
+            document.getElementById("questionNavigator").innerHTML = "";
+            document.getElementById("pageNumberButtons").innerHTML = "";
+            document.getElementById("submitMissingNotice").innerHTML = "";
+            document.getElementById("submitMissingNotice").classList.add("hidden");
         }
 
         /* =========================================================================
@@ -3860,11 +3956,8 @@ function testWrite() {
             initRefreshProtection();
             initHoldRevealListeners();
 
-            const resumed = tryResumeActiveSession();
-            if (!resumed) {
-                renderExam({ preserveOrder: false });
-                updateProgress();
-            }
+            // สร้าง DOM ข้อสอบเฉพาะเมื่อกู้คืนเซสชันที่สอบค้างอยู่ (หากยังไม่เริ่มสอบจะยังไม่สร้าง DOM)
+            tryResumeActiveSession();
         });
     </script>
 </body>
