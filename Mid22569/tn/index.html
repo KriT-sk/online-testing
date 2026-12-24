@@ -6,10 +6,10 @@
     <title>แบบทดสอบออนไลน์</title>
     <!-- โหลด Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- โหลดฟอนต์ภาษาไทย Sarabun และ Prompt เพื่อความคมชัดและอ่านง่าย -->
+    <!-- โหลดฟอนต์ภาษาไทย Sarabun และ Prompt -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@500;600;700&family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
     <script>
         tailwind.config = {
             theme: {
@@ -71,12 +71,137 @@
             user-select: text;
             -webkit-user-select: text;
         }
-        /* ปุ่มแตะค้างเพื่อแสดงโจทย์ (ป้องกันเมนูกดค้างและอาการหน้าจอเลื่อนบนมือถือ) */
+        /* ซ่อนเนื้อหาแบบคงขนาดพื้นที่เดิมโดยไม่กระตุ้น Tailwind CDN */
+        .q-hidden-content {
+            visibility: hidden;
+            opacity: 0;
+        }
+        /* ปุ่มแตะค้างเพื่อแสดงโจทย์ (ใช้คลาส CSS คงที่เพื่อความลื่นบนมือถือสเปกต่ำ) */
         .hold-reveal-btn {
             touch-action: none;
             user-select: none;
             -webkit-user-select: none;
             -webkit-touch-callout: none;
+            width: 100%;
+            padding: 0.75rem 1rem;
+            border-radius: 1rem;
+            border: 2px solid #fcd34d;
+            background-color: #fffbeb;
+            color: #78350f;
+            font-family: 'Prompt', 'Sarabun', sans-serif;
+            font-weight: 600;
+            font-size: 0.875rem;
+            line-height: 1.25rem;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            cursor: pointer;
+            transition: background-color 80ms ease, border-color 80ms ease, color 80ms ease;
+        }
+        .hold-reveal-btn:hover {
+            background-color: #fef3c7;
+        }
+        .hold-reveal-btn.is-holding {
+            border-color: #1d4ed8;
+            background-color: #2563eb;
+            color: #ffffff;
+            box-shadow: inset 0 2px 4px rgba(15, 23, 42, 0.2);
+        }
+        /* การ์ดข้อสอบตอนที่ 1 (สลับย่อ-ขยายด้วยคลาสเดียว ไม่เขียนทับ className) */
+        .part1-card {
+            background-color: #ffffff;
+            border-radius: 1.5rem;
+            border: 1px solid #e2e8f0;
+            padding: 1.25rem;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+            scroll-margin-top: 6rem;
+        }
+        @media (min-width: 640px) {
+            .part1-card {
+                padding: 1.5rem;
+            }
+        }
+        .part1-card.is-collapsed {
+            background-color: rgba(236, 253, 245, 0.6);
+            border-radius: 1rem;
+            border-color: #a7f3d0;
+            padding: 0.75rem 1rem;
+        }
+        @media (min-width: 640px) {
+            .part1-card.is-collapsed {
+                padding: 0.75rem 1.25rem;
+            }
+        }
+        .part1-card.is-collapsed:hover {
+            background-color: #ecfdf5;
+        }
+        /* แท็บสลับดูโจทย์ / ตัวเลือก */
+        .view-tab-btn {
+            flex: 1 1 0%;
+            padding: 0.625rem 0.75rem;
+            border-radius: 0.75rem;
+            font-family: 'Prompt', 'Sarabun', sans-serif;
+            font-weight: 600;
+            font-size: 0.75rem;
+            line-height: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.375rem;
+            background-color: transparent;
+            color: #475569;
+            transition: background-color 120ms ease, color 120ms ease;
+        }
+        @media (min-width: 640px) {
+            .view-tab-btn {
+                font-size: 0.875rem;
+                line-height: 1.25rem;
+            }
+        }
+        .view-tab-btn:hover {
+            background-color: rgba(226, 232, 240, 0.7);
+        }
+        .view-tab-btn.is-active-blue {
+            background-color: #2563eb;
+            color: #ffffff;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.1);
+        }
+        .view-tab-btn.is-active-emerald {
+            background-color: #059669;
+            color: #ffffff;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.1);
+        }
+        /* ปุ่มสารบัญข้อสอบ */
+        .nav-q-btn {
+            height: 2rem;
+            min-width: 2rem;
+            border-radius: 0.5rem;
+            font-family: 'Prompt', 'Sarabun', sans-serif;
+            font-weight: 600;
+            font-size: 0.75rem;
+            border: 1px solid #e2e8f0;
+            background-color: #f1f5f9;
+            color: #475569;
+            transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+        }
+        .nav-q-btn.nav-p2 {
+            padding-left: 0.5rem;
+            padding-right: 0.5rem;
+        }
+        .nav-q-btn.is-done-p1 {
+            border-color: #2563eb;
+            background-color: #2563eb;
+            color: #ffffff;
+        }
+        .nav-q-btn.is-done-p2 {
+            border-color: #059669;
+            background-color: #059669;
+            color: #ffffff;
+        }
+        .nav-q-btn.is-current-page {
+            box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px #6366f1;
         }
         /* บล็อกการสั่งพิมพ์หรือบันทึกเป็น PDF */
         @media print {
@@ -87,10 +212,6 @@
     </style>
 </head>
 <body class="min-h-screen flex flex-col">
-
-    <!-- ลายน้ำระบุชื่อ-ชั้น-เลขที่ (แสดงจางๆ ทับหน้าข้อสอบ) -->
-    <div id="examWatermark" aria-hidden="true"
-        class="hidden fixed inset-0 z-30 pointer-events-none overflow-hidden select-none"></div>
 
     <!-- ม่านสีดำบังหน้าจออัตโนมัติ (ทำงานเมื่อกดปุ่มแคปหน้าจอหรือสลับหน้าต่าง) -->
     <div id="privacyShield" aria-hidden="true"
@@ -107,7 +228,7 @@
 
     <!-- ม่านบังหน้าจอเมื่อตรวจพบโหมดแบ่งหน้าจอ (Split-Screen) หรือหน้าต่างลอย (Floating Window) -->
     <div id="splitScreenOverlay" aria-hidden="true"
-        class="hidden fixed inset-0 z-[75] bg-slate-950/95 backdrop-blur-md text-white flex items-center justify-center p-5 select-none">
+        class="hidden fixed inset-0 z-[75] bg-slate-950/95 text-white flex items-center justify-center p-5 select-none">
         <div class="w-full max-w-md bg-slate-900 border border-rose-500/40 rounded-3xl p-6 text-center space-y-4 shadow-2xl">
             <div class="w-16 h-16 mx-auto rounded-2xl bg-rose-500/20 text-rose-400 flex items-center justify-center">
                 <svg class="w-9 h-9" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -132,8 +253,8 @@
         </div>
     </div>
 
-    <!-- แถบนำทางด้านบน (Sticky Header) -->
-    <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm">
+    <!-- แถบนำทางด้านบน (Sticky Header แบบไม่ใช้ backdrop-blur เพื่อลดภาระ GPU) -->
+    <header class="sticky top-0 z-40 bg-white border-b border-slate-200 shadow-sm">
         <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
             <div class="flex items-center gap-3 min-w-0">
                 <div id="headerLogo" onclick="handleTeacherSecretTap()"
@@ -288,7 +409,7 @@
 
                 <!-- แถบ Progress Bar -->
                 <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
-                    <div id="progressBarFill" class="h-full bg-gradient-to-r from-blue-500 to-indigo-600 rounded-full transition-all duration-300" style="width: 0%"></div>
+                    <div id="progressBarFill" class="h-full bg-gradient-to-r from-blue-500 to-indigo-600 rounded-full transition-[width] duration-200" style="width: 0%"></div>
                 </div>
 
                 <!-- แผงสารบัญข้อสอบ -->
@@ -506,7 +627,7 @@
          หน้าต่างยืนยันการส่งข้อสอบ (Submit Confirmation Modal)
          =============================================================== -->
     <div id="submitConfirmModal" onclick="if (event.target === this) closeSubmitConfirmModal()"
-        class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        class="hidden fixed inset-0 z-50 bg-slate-900/75 flex items-center justify-center p-4">
         <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
             <div class="p-6 space-y-4">
                 <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center">
@@ -538,7 +659,7 @@
          หน้าต่างแจ้งเตือนการสลับหน้าจอ / สิ้นสุดการสอบอัตโนมัติ
          =============================================================== -->
     <div id="antiCheatModal"
-        class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
+        class="hidden fixed inset-0 z-50 bg-slate-900/80 flex items-center justify-center p-4">
         <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
             <div id="antiCheatModalHeader" class="bg-gradient-to-r from-amber-500 to-orange-600 text-white px-6 py-4 flex items-center gap-3">
                 <div class="w-10 h-10 rounded-2xl bg-white/20 flex items-center justify-center shrink-0">
@@ -571,7 +692,7 @@
          หน้าต่างกรอกรหัสผ่านสำหรับครูผู้สอน
          =============================================================== -->
     <div id="answerKeyModal" onclick="if (event.target === this) closeAnswerKeyModal()"
-        class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        class="hidden fixed inset-0 z-50 bg-slate-900/75 flex items-center justify-center p-4">
         <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
             <div class="bg-gradient-to-r from-amber-500 to-orange-500 text-white px-6 py-4 flex items-center justify-between">
                 <div class="flex items-center gap-2.5">
@@ -638,7 +759,7 @@
          หน้าต่างเมนูลับสำหรับครูผู้สอน (ดูเฉลย, รีเซ็ต, ตั้งค่า Google Sheet)
          =============================================================== -->
     <div id="settingsModal" onclick="if (event.target === this) closeSettingsModal()"
-        class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        class="hidden fixed inset-0 z-50 bg-slate-900/75 flex items-center justify-center p-4">
         <div class="bg-white w-full max-w-2xl max-h-[90vh] rounded-3xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden">
             <div class="bg-gradient-to-r from-emerald-600 to-teal-600 text-white px-6 py-4 flex items-center justify-between shrink-0">
                 <div>
@@ -672,7 +793,7 @@
                     </button>
                 </div>
 
-                <!-- ปุ่มล้างสถานะการสอบค้าง (สำหรับครูใช้ทดสอบหรือเปลี่ยนเครื่องให้นักเรียนคนใหม่) -->
+                <!-- ปุ่มล้างสถานะการสอบค้าง -->
                 <div class="bg-rose-50 border border-rose-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div class="space-y-0.5">
                         <p class="font-heading font-bold text-rose-900 text-sm">รีเซ็ตการสอบบนอุปกรณ์นี้</p>
@@ -741,7 +862,7 @@
     </div>
 
     <!-- แถบแจ้งเตือนแบบ Toast -->
-    <div id="toastBox" class="hidden fixed bottom-5 right-5 z-50 max-w-sm px-4 py-3 rounded-2xl shadow-xl border text-sm font-medium transition-all"></div>
+    <div id="toastBox" class="hidden fixed bottom-5 right-5 z-50 max-w-sm px-4 py-3 rounded-2xl shadow-xl border text-sm font-medium"></div>
 
     <!-- =========================================================================
          เชื่อมโยงไฟล์ข้อสอบภายนอก (เปลี่ยนชุดข้อสอบได้โดยแก้แค่บรรทัดนี้)
@@ -1136,6 +1257,26 @@ function testWrite() {
         /* =========================================================================
            3. ระบบบันทึกและกู้คืนสถานะการสอบ (ป้องกันการรีเฟรชเพื่อรีเซ็ตเวลา/ข้อสอบ)
            ========================================================================= */
+        let textInputDebounceTimer = null;
+
+        function flushPendingAnswerSave() {
+            if (textInputDebounceTimer) {
+                clearTimeout(textInputDebounceTimer);
+                textInputDebounceTimer = null;
+                updateProgress();
+                saveActiveSession();
+            }
+        }
+
+        function handleTextInputChange() {
+            clearTimeout(textInputDebounceTimer);
+            textInputDebounceTimer = setTimeout(() => {
+                textInputDebounceTimer = null;
+                updateProgress();
+                saveActiveSession();
+            }, 350);
+        }
+
         function collectCurrentAnswers() {
             const p1 = {};
             part1Questions.forEach((q) => {
@@ -1189,7 +1330,7 @@ function testWrite() {
                 };
                 localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(snapshot));
             } catch (_) {
-                // กรณีเบราว์เซอร์ปิดสิทธิ์ localStorage (เช่น Private Mode บางรุ่น)
+                // กรณีเบราว์เซอร์ปิดสิทธิ์ localStorage
             }
         }
 
@@ -1242,7 +1383,6 @@ function testWrite() {
                 isLandscape: window.innerWidth >= window.innerHeight
             };
 
-            // สร้างข้อสอบโดยคงลำดับตัวเลือกเดิม กู้คืนคำตอบ และย่อข้อที่ตอบแล้วอัตโนมัติ
             renderExam({ preserveOrder: true });
             applySavedAnswers(saved.answers);
             collapseAllAnsweredPart1();
@@ -1260,7 +1400,6 @@ function testWrite() {
             document.getElementById("antiCheatBadge").classList.add("inline-flex");
             updateAntiCheatBadge();
 
-            renderExamWatermark(examState.student);
             armBackButtonGuard();
 
             const remain = Math.max(0, Math.ceil((examState.endTime - Date.now()) / 1000));
@@ -1292,23 +1431,22 @@ function testWrite() {
         }
 
         function initRefreshProtection() {
-            // 1) แจ้งเตือนจากเบราว์เซอร์เมื่อพยายามกดปุ่มรีเฟรชหรือปิดแท็บ
             window.addEventListener("beforeunload", (e) => {
                 if (!examState.isExamActive || examState.submitted) return;
+                flushPendingAnswerSave();
                 saveActiveSession();
                 e.preventDefault();
                 e.returnValue = "";
                 return "";
             });
 
-            // 2) บันทึกสถานะก่อนหน้าเว็บถูกซ่อน/ปิดบนมือถือ (iOS Safari / Android Chrome)
             window.addEventListener("pagehide", () => {
                 if (examState.isExamActive && !examState.submitted) {
+                    flushPendingAnswerSave();
                     saveActiveSession();
                 }
             });
 
-            // 3) บล็อกปุ่มคีย์ลัดรีเฟรช (F5, Ctrl+R, Cmd+R, Ctrl+Shift+R)
             window.addEventListener("keydown", (e) => {
                 if (!examState.isExamActive || examState.submitted) return;
                 const key = (e.key || "").toLowerCase();
@@ -1322,14 +1460,12 @@ function testWrite() {
                 }
             }, { capture: true });
 
-            // 4) ป้องกันการกดปุ่มย้อนกลับ (Back Button) ของเบราว์เซอร์และมือถือ
             window.addEventListener("popstate", () => {
                 if (!examState.isExamActive || examState.submitted) return;
                 armBackButtonGuard();
                 showToast("ไม่อนุญาตให้กดย้อนกลับขณะทำแบบทดสอบ", "error");
             });
 
-            // 5) ป้องกันการลากนิ้วลงเพื่อรีเฟรช (Pull-to-Refresh) เสริมสำหรับเบราว์เซอร์มือถือรุ่นเก่า
             let touchStartY = 0;
             let touchStartX = 0;
             window.addEventListener("touchstart", (e) => {
@@ -1346,7 +1482,6 @@ function testWrite() {
                 const deltaY = e.touches[0].clientY - touchStartY;
                 const deltaX = e.touches[0].clientX - touchStartX;
 
-                // บล็อกเฉพาะกรณีอยู่บนสุดของหน้าและลากลงในแนวตั้ง (ไม่บล็อกการเลื่อนตารางแนวนอนหรือกล่องที่เลื่อนได้)
                 if (deltaY > 12 && Math.abs(deltaY) > Math.abs(deltaX)) {
                     const scrollableParent = e.target && e.target.closest
                         ? e.target.closest(".overflow-y-auto, textarea, select")
@@ -1376,28 +1511,24 @@ function testWrite() {
 
             if (visible) {
                 if (hasMedia) {
-                    mediaContentEl.classList.add("invisible", "opacity-0");
-                    mediaContentEl.classList.remove("opacity-100");
+                    mediaContentEl.classList.add("q-hidden-content");
                     mediaMaskEl.classList.remove("hidden");
                 }
-                contentEl.classList.remove("invisible", "opacity-0");
-                contentEl.classList.add("opacity-100");
+                contentEl.classList.remove("q-hidden-content");
                 maskEl.classList.add("hidden");
-                btnEl.className = "hold-reveal-btn w-full py-3 px-4 rounded-2xl border-2 border-blue-700 bg-blue-600 text-white font-heading font-semibold text-sm shadow-inner scale-[0.99] transition flex items-center justify-center gap-2 cursor-pointer";
+                btnEl.classList.add("is-holding");
                 btnTextEl.textContent = hasMedia
                     ? "กำลังแสดงคำถาม... (ซ่อนภาพ/กราฟ/ตารางชั่วคราว • ปล่อยนิ้วเพื่อดูข้อมูล)"
                     : "กำลังแสดงคำถาม... (ปล่อยนิ้วเพื่อซ่อน)";
                 activeHeldQuestionId = qId;
             } else {
-                contentEl.classList.add("invisible", "opacity-0");
-                contentEl.classList.remove("opacity-100");
+                contentEl.classList.add("q-hidden-content");
                 maskEl.classList.remove("hidden");
                 if (hasMedia) {
-                    mediaContentEl.classList.remove("invisible", "opacity-0");
-                    mediaContentEl.classList.add("opacity-100");
+                    mediaContentEl.classList.remove("q-hidden-content");
                     mediaMaskEl.classList.add("hidden");
                 }
-                btnEl.className = "hold-reveal-btn w-full py-3 px-4 rounded-2xl border-2 border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 font-heading font-semibold text-sm shadow-sm transition flex items-center justify-center gap-2 cursor-pointer";
+                btnEl.classList.remove("is-holding");
                 btnTextEl.textContent = `แตะค้างไว้ตรงนี้เพื่อแสดงคำถามข้อที่ ${qId}`;
                 if (activeHeldQuestionId === qId) activeHeldQuestionId = null;
             }
@@ -1408,7 +1539,7 @@ function testWrite() {
                 setQuestionHoldVisible(activeHeldQuestionId, false);
             }
             document.querySelectorAll('[id^="q-content-"]').forEach((el) => {
-                if (!el.classList.contains("invisible")) {
+                if (!el.classList.contains("q-hidden-content")) {
                     const qId = Number(el.id.replace("q-content-", ""));
                     if (!isNaN(qId)) setQuestionHoldVisible(qId, false);
                 }
@@ -1459,7 +1590,7 @@ function testWrite() {
             const hasMedia = Boolean(q.media && String(q.media).trim() !== "");
             const visibleMediaHTML = hasMedia
                 ? `<div class="relative rounded-2xl border border-slate-200 bg-white p-3 sm:p-4 overflow-hidden">
-                        <div id="q-media-content-${q.id}" class="opacity-100">
+                        <div id="q-media-content-${q.id}">
                             ${q.media}
                         </div>
                         <div id="q-media-mask-${q.id}" class="hidden absolute inset-0 rounded-2xl bg-slate-100 border-2 border-dashed border-slate-300 flex flex-col items-center justify-center p-4 text-center select-none pointer-events-none gap-1">
@@ -1485,7 +1616,7 @@ function testWrite() {
                 <div class="space-y-3">
                     ${visibleMediaHTML}
                     <div class="relative rounded-2xl border border-slate-200 bg-slate-50/70 p-4 min-h-[92px] flex items-center">
-                        <div id="q-content-${q.id}" class="w-full invisible opacity-0 select-none pointer-events-none space-y-2">
+                        <div id="q-content-${q.id}" class="w-full q-hidden-content select-none pointer-events-none space-y-2">
                             <p class="text-slate-900 font-medium text-base leading-relaxed">${escapeHTML(q.question)}</p>
                         </div>
                         <div id="q-mask-${q.id}" class="absolute inset-0 rounded-2xl bg-slate-100 border-2 border-dashed border-slate-300 flex flex-col items-center justify-center p-3.5 text-center select-none pointer-events-none gap-1">
@@ -1508,7 +1639,7 @@ function testWrite() {
                         onpointercancel="stopHoldQuestion(event, ${q.id})"
                         onlostpointercapture="stopHoldQuestion(event, ${q.id})"
                         oncontextmenu="event.preventDefault(); return false;"
-                        class="hold-reveal-btn w-full py-3 px-4 rounded-2xl border-2 border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 font-heading font-semibold text-sm shadow-sm transition flex items-center justify-center gap-2 cursor-pointer">
+                        class="hold-reveal-btn">
                         <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                 d="M7 11.5V14m0-2.5v-6a1.5 1.5 0 113 0m-3 6a1.5 1.5 0 00-3 0v2a7.5 7.5 0 0015 0v-5a1.5 1.5 0 00-3 0m-6-3V11m0-5.5v-1a1.5 1.5 0 013 0v1m0 0V11m0-5.5a1.5 1.5 0 013 0v3m0 0V11" />
@@ -1543,20 +1674,19 @@ function testWrite() {
 
             const isAnswered = document.querySelector(`input[name="q${qId}"]:checked`) !== null;
             const shouldCollapse = Boolean(collapsed && isAnswered);
-            const hiddenCls = cardEl.classList.contains("hidden") ? " hidden" : "";
             examState.collapsedPart1Ids[qId] = shouldCollapse;
 
             if (shouldCollapse) {
                 hideAllHeldQuestions();
                 bodyEl.classList.add("hidden");
-                cardEl.className = `bg-emerald-50/50 hover:bg-emerald-50 rounded-2xl border border-emerald-200 px-4 py-3 sm:px-5 shadow-sm scroll-mt-24 transition-all${hiddenCls}`;
+                cardEl.classList.add("is-collapsed");
                 if (headerEl) headerEl.classList.add("cursor-pointer");
                 if (toggleBtn) toggleBtn.classList.remove("hidden");
                 if (toggleText) toggleText.textContent = "ขยาย / แก้ไข";
                 if (toggleIcon) toggleIcon.classList.remove("rotate-180");
             } else {
                 bodyEl.classList.remove("hidden");
-                cardEl.className = `bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-sm scroll-mt-24 space-y-4 transition-all${hiddenCls}`;
+                cardEl.classList.remove("is-collapsed");
                 if (headerEl) headerEl.classList.toggle("cursor-pointer", isAnswered);
                 if (toggleBtn) toggleBtn.classList.toggle("hidden", !isAnswered);
                 if (toggleText) toggleText.textContent = "ย่อเก็บ";
@@ -1591,16 +1721,15 @@ function testWrite() {
         }
 
         function renderSubQuestionControl(sub, ringColorClass = "focus:ring-emerald-500") {
-            const onchangeHandler = "handleAnswerChange()";
             if (sub.type === "select" && Array.isArray(sub.options)) {
                 const order = examState.part2OptionOrders[sub.id];
-                return `<select id="${escapeHTML(sub.id)}" onchange="${onchangeHandler}"
+                return `<select id="${escapeHTML(sub.id)}" onchange="handleAnswerChange()"
                     class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 ${ringColorClass}">
                     ${buildSelectOptionsByOrder(sub.placeholder, sub.options, order)}
                 </select>`;
             }
             const inputMode = sub.type === "number" ? 'inputmode="decimal"' : "";
-            return `<input type="text" ${inputMode} id="${escapeHTML(sub.id)}" oninput="${onchangeHandler}"
+            return `<input type="text" ${inputMode} id="${escapeHTML(sub.id)}" oninput="handleTextInputChange()" onchange="handleAnswerChange()"
                 placeholder="${escapeHTML(sub.placeholder || "กรอกคำตอบ...")}"
                 class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 ${ringColorClass}">`;
         }
@@ -1614,26 +1743,20 @@ function testWrite() {
             const tabA = document.getElementById(`tab-a-${cardKey}`);
             if (!cardEl || !panelQ || !panelA || !tabQ || !tabA) return;
 
-            const isEmerald = cardEl.dataset.accent === "emerald";
-            const activeCls = isEmerald
-                ? "bg-emerald-600 text-white shadow-sm"
-                : "bg-blue-600 text-white shadow-sm";
-            const inactiveCls = "bg-transparent text-slate-600 hover:bg-slate-200/70";
-            const baseTabCls = "flex-1 py-2.5 px-3 rounded-xl font-heading font-semibold text-xs sm:text-sm transition flex items-center justify-center gap-1.5";
+            const activeCls = cardEl.dataset.accent === "emerald" ? "is-active-emerald" : "is-active-blue";
 
             if (mode === "answer") {
                 panelQ.classList.add("hidden");
                 panelA.classList.remove("hidden");
-                tabQ.className = `${baseTabCls} ${inactiveCls}`;
-                tabA.className = `${baseTabCls} ${activeCls}`;
+                tabQ.classList.remove(activeCls);
+                tabA.classList.add(activeCls);
             } else {
                 panelA.classList.add("hidden");
                 panelQ.classList.remove("hidden");
-                tabQ.className = `${baseTabCls} ${activeCls}`;
-                tabA.className = `${baseTabCls} ${inactiveCls}`;
+                tabA.classList.remove(activeCls);
+                tabQ.classList.add(activeCls);
             }
 
-            // เลื่อนกลับมาที่หัวข้อหากการ์ดอยู่สูงเกินขอบจอด้านบน (ช่วยบนมือถือเมื่อโจทย์/ตารางยาว)
             const rect = cardEl.getBoundingClientRect();
             if (rect.top < 80) {
                 cardEl.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -1653,7 +1776,7 @@ function testWrite() {
                         ? `<select id="${escapeHTML(sub.id)}" onchange="handleAnswerChange()" class="sm:col-span-7 px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
                             ${buildSelectOptionsByOrder(sub.placeholder, sub.options, examState.part2OptionOrders[sub.id])}
                            </select>`
-                        : `<input type="text" ${sub.type === "number" ? 'inputmode="decimal"' : ""} id="${escapeHTML(sub.id)}" oninput="handleAnswerChange()" placeholder="${escapeHTML(sub.placeholder || "")}"
+                        : `<input type="text" ${sub.type === "number" ? 'inputmode="decimal"' : ""} id="${escapeHTML(sub.id)}" oninput="handleTextInputChange()" onchange="handleAnswerChange()" placeholder="${escapeHTML(sub.placeholder || "")}"
                             class="sm:col-span-7 px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">`;
                     return `<div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
                         <span class="sm:col-span-5 text-sm font-semibold text-slate-800">${formattedLabel}</span>
@@ -1678,7 +1801,7 @@ function testWrite() {
                             ? `<select id="${escapeHTML(sub.id)}" onchange="handleAnswerChange()" class="flex-1 px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 ${ringCls}">
                                 ${buildSelectOptionsByOrder(sub.placeholder, sub.options, examState.part2OptionOrders[sub.id])}
                                </select>`
-                            : `<input type="text" ${sub.type === "number" ? 'inputmode="decimal"' : ""} id="${escapeHTML(sub.id)}" oninput="handleAnswerChange()" placeholder="${escapeHTML(sub.placeholder || "")}"
+                            : `<input type="text" ${sub.type === "number" ? 'inputmode="decimal"' : ""} id="${escapeHTML(sub.id)}" oninput="handleTextInputChange()" onchange="handleAnswerChange()" placeholder="${escapeHTML(sub.placeholder || "")}"
                                 class="flex-1 px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 ${ringCls}">`;
                         return `<div class="flex items-center gap-2 bg-white p-3 rounded-xl border border-slate-200">
                             <span class="text-sm font-semibold text-slate-800 shrink-0">${escapeHTML(sub.label)}</span>
@@ -1693,7 +1816,6 @@ function testWrite() {
                         </div>`;
                 }).join("");
             } else {
-                // layout === "grid" (ค่าเริ่มต้น)
                 const fieldsHTML = getPart2SubQuestions(q).map(sub => `
                     <div class="space-y-1.5">
                         <label for="${escapeHTML(sub.id)}" class="block text-sm font-semibold text-slate-800">${escapeHTML(sub.label)}</label>
@@ -1740,11 +1862,11 @@ function testWrite() {
                     <!-- แถบปุ่มสลับดูโจทย์ / กรอกคำตอบ -->
                     <div class="flex p-1 bg-slate-100 rounded-2xl gap-1">
                         <button type="button" id="tab-q-${cardKey}" onclick="switchCardView('${cardKey}', 'question')"
-                            class="flex-1 py-2.5 px-3 rounded-xl font-heading font-semibold text-xs sm:text-sm transition flex items-center justify-center gap-1.5 bg-emerald-600 text-white shadow-sm">
+                            class="view-tab-btn is-active-emerald">
                             <span>ดูโจทย์ / รูปประกอบ</span>
                         </button>
                         <button type="button" id="tab-a-${cardKey}" onclick="switchCardView('${cardKey}', 'answer')"
-                            class="flex-1 py-2.5 px-3 rounded-xl font-heading font-semibold text-xs sm:text-sm transition flex items-center justify-center gap-1.5 bg-transparent text-slate-600 hover:bg-slate-200/70">
+                            class="view-tab-btn">
                             <span>กรอกคำตอบ</span>
                         </button>
                     </div>
@@ -1782,7 +1904,6 @@ function testWrite() {
             const separateMode = CONFIG.separateQuestionAndChoices !== false;
             const holdPart1Mode = CONFIG.holdToRevealPart1 !== false;
 
-            // สุ่มลำดับตัวเลือกตอนที่ 1 (เว้นแต่เป็นการกู้คืนเซสชันหลังรีเฟรช ให้ใช้ลำดับเดิม)
             if (!preserveOrder) {
                 examState.part1ChoiceOrders = {};
                 examState.part2OptionOrders = {};
@@ -1804,7 +1925,7 @@ function testWrite() {
                 });
             });
 
-            // 1) สร้างข้อสอบตอนที่ 1 (รองรับย่อข้อที่ตอบแล้วอัตโนมัติ)
+            // 1) สร้างข้อสอบตอนที่ 1
             const p1 = document.getElementById("part1Container");
             p1.innerHTML = part1Questions.map((q) => {
                 const choiceOrder = examState.part1ChoiceOrders[q.id];
@@ -1813,7 +1934,7 @@ function testWrite() {
                 const choicesHTML = choiceOrder.map((origIdx, displayIdx) => `
                     <label class="choice-card block cursor-pointer select-none">
                         <input type="radio" name="q${q.id}" value="${origIdx}" class="sr-only" onchange="handlePart1ChoiceChange(${q.id})">
-                        <div class="choice-box h-full rounded-2xl border-2 border-slate-200 bg-white hover:border-blue-300 hover:bg-slate-50/70 p-3.5 transition flex ${q.isSvgChoices ? "flex-col items-center gap-2" : "items-center gap-3"}">
+                        <div class="choice-box h-full rounded-2xl border-2 border-slate-200 bg-white hover:border-blue-300 hover:bg-slate-50/70 p-3.5 transition-colors flex ${q.isSvgChoices ? "flex-col items-center gap-2" : "items-center gap-3"}">
                             <span class="choice-badge w-7 h-7 rounded-full border border-slate-300 bg-slate-50 text-slate-700 font-heading font-bold text-xs flex items-center justify-center shrink-0">
                                 ${displayIdx + 1}
                             </span>
@@ -1848,7 +1969,7 @@ function testWrite() {
 
                 if (!separateMode) {
                     return `
-                        <article id="card-${cardKey}" class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-sm scroll-mt-24 space-y-4 transition-all">
+                        <article id="card-${cardKey}" class="part1-card space-y-4">
                             ${cardHeaderHTML}
                             <div id="body-${cardKey}" class="space-y-4">
                                 ${renderPart1QuestionBox(q, holdPart1Mode)}
@@ -1860,17 +1981,17 @@ function testWrite() {
                 }
 
                 return `
-                    <article id="card-${cardKey}" data-accent="blue" class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-sm scroll-mt-24 space-y-4 transition-all">
+                    <article id="card-${cardKey}" data-accent="blue" class="part1-card space-y-4">
                         ${cardHeaderHTML}
                         <div id="body-${cardKey}" class="space-y-4">
                             <!-- แถบปุ่มสลับดูโจทย์ / ดูตัวเลือก -->
                             <div class="flex p-1 bg-slate-100 rounded-2xl gap-1">
                                 <button type="button" id="tab-q-${cardKey}" onclick="switchCardView('${cardKey}', 'question')"
-                                    class="flex-1 py-2.5 px-3 rounded-xl font-heading font-semibold text-xs sm:text-sm transition flex items-center justify-center gap-1.5 bg-blue-600 text-white shadow-sm">
+                                    class="view-tab-btn is-active-blue">
                                     <span>อ่านโจทย์</span>
                                 </button>
                                 <button type="button" id="tab-a-${cardKey}" onclick="switchCardView('${cardKey}', 'answer')"
-                                    class="flex-1 py-2.5 px-3 rounded-xl font-heading font-semibold text-xs sm:text-sm transition flex items-center justify-center gap-1.5 bg-transparent text-slate-600 hover:bg-slate-200/70">
+                                    class="view-tab-btn">
                                     <span>ดูตัวเลือก / ตอบคำถาม</span>
                                 </button>
                             </div>
@@ -1905,7 +2026,7 @@ function testWrite() {
                 `;
             }).join("");
 
-            // 2) สร้างข้อสอบตอนที่ 2 อัตโนมัติจาก window.EXAM_DATA.part2Questions
+            // 2) สร้างข้อสอบตอนที่ 2
             const p2 = document.getElementById("part2Container");
             p2.innerHTML = part2Questions.map(renderPart2Card).join("");
 
@@ -1914,6 +2035,8 @@ function testWrite() {
         }
 
         function handleAnswerChange() {
+            clearTimeout(textInputDebounceTimer);
+            textInputDebounceTimer = null;
             updateProgress();
             saveActiveSession();
         }
@@ -1922,16 +2045,10 @@ function testWrite() {
             const nav = document.getElementById("questionNavigator");
             let html = "";
             part1Questions.forEach((q) => {
-                html += `<button type="button" id="nav-q${q.id}" onclick="scrollToCard('card-q${q.id}')"
-                    class="w-8 h-8 rounded-lg text-xs font-heading font-semibold border border-slate-200 bg-slate-100 text-slate-600 hover:border-blue-400 transition">
-                    ${q.id}
-                </button>`;
+                html += `<button type="button" id="nav-q${q.id}" onclick="scrollToCard('card-q${q.id}')" class="nav-q-btn">${q.id}</button>`;
             });
             part2Questions.forEach((q) => {
-                html += `<button type="button" id="nav-p2q${q.id}" onclick="scrollToCard('card-p2q${q.id}')"
-                    class="px-2 h-8 rounded-lg text-xs font-heading font-semibold border border-slate-200 bg-slate-100 text-slate-600 hover:border-emerald-400 transition">
-                    อ.${q.id}
-                </button>`;
+                html += `<button type="button" id="nav-p2q${q.id}" onclick="scrollToCard('card-p2q${q.id}')" class="nav-q-btn nav-p2">อ.${q.id}</button>`;
             });
             nav.innerHTML = html;
         }
@@ -1950,6 +2067,7 @@ function testWrite() {
         }
 
         function goToExamPage(pageIndex, options = {}) {
+            flushPendingAnswerSave();
             hideAllHeldQuestions();
             if (EXAM_PAGES.length === 0) return;
             const clampedIndex = Math.max(0, Math.min(EXAM_PAGES.length - 1, pageIndex));
@@ -2086,22 +2204,19 @@ function testWrite() {
                         const order = examState.part1ChoiceOrders[q.id] || [];
                         const displayNum = order.indexOf(Number(checked.value)) + 1;
                         cardBadge.textContent = `เลือกแล้ว: ตัวเลือก ${displayNum > 0 ? displayNum : ""}`;
-                        cardBadge.className = "text-xs font-heading font-semibold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800";
+                        cardBadge.classList.remove("bg-slate-100", "text-slate-600");
+                        cardBadge.classList.add("bg-emerald-100", "text-emerald-800");
                     } else {
                         cardBadge.textContent = "ยังไม่ตอบ";
-                        cardBadge.className = "text-xs font-heading font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600";
+                        cardBadge.classList.remove("bg-emerald-100", "text-emerald-800");
+                        cardBadge.classList.add("bg-slate-100", "text-slate-600");
                     }
                 }
 
+                if (answered) done++;
                 if (!btn) return;
-                const ringClass = activePage.qNums.includes(q.id) ? " ring-2 ring-indigo-500 ring-offset-1" : "";
-
-                if (answered) {
-                    done++;
-                    btn.className = `w-8 h-8 rounded-lg text-xs font-heading font-semibold border border-blue-600 bg-blue-600 text-white transition${ringClass}`;
-                } else {
-                    btn.className = `w-8 h-8 rounded-lg text-xs font-heading font-semibold border border-slate-200 bg-slate-100 text-slate-600 hover:border-blue-400 transition${ringClass}`;
-                }
+                btn.classList.toggle("is-done-p1", answered);
+                btn.classList.toggle("is-current-page", activePage.qNums.includes(q.id));
             });
 
             part2Questions.forEach((q) => {
@@ -2115,27 +2230,27 @@ function testWrite() {
                 const cardBadge = document.getElementById(`badge-a-p2q${q.id}`);
 
                 if (cardBadge) {
+                    cardBadge.classList.remove(
+                        "bg-slate-100", "text-slate-600",
+                        "bg-amber-100", "text-amber-800",
+                        "bg-emerald-100", "text-emerald-800"
+                    );
                     if (ok) {
                         cardBadge.textContent = `ตอบครบแล้ว (${filledCount}/${subs.length})`;
-                        cardBadge.className = "text-xs font-heading font-semibold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800";
+                        cardBadge.classList.add("bg-emerald-100", "text-emerald-800");
                     } else if (filledCount > 0) {
                         cardBadge.textContent = `ตอบแล้ว ${filledCount}/${subs.length} ข้อย่อย`;
-                        cardBadge.className = "text-xs font-heading font-semibold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800";
+                        cardBadge.classList.add("bg-amber-100", "text-amber-800");
                     } else {
                         cardBadge.textContent = `ยังไม่ตอบ (0/${subs.length})`;
-                        cardBadge.className = "text-xs font-heading font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600";
+                        cardBadge.classList.add("bg-slate-100", "text-slate-600");
                     }
                 }
 
+                if (ok) done++;
                 if (!btn) return;
-                const ringClass = activePage.p2Nums.includes(q.id) ? " ring-2 ring-indigo-500 ring-offset-1" : "";
-
-                if (ok) {
-                    done++;
-                    btn.className = `px-2 h-8 rounded-lg text-xs font-heading font-semibold border border-emerald-600 bg-emerald-600 text-white transition${ringClass}`;
-                } else {
-                    btn.className = `px-2 h-8 rounded-lg text-xs font-heading font-semibold border border-slate-200 bg-slate-100 text-slate-600 hover:border-emerald-400 transition${ringClass}`;
-                }
+                btn.classList.toggle("is-done-p2", ok);
+                btn.classList.toggle("is-current-page", activePage.p2Nums.includes(q.id));
             });
 
             const pct = TOTAL_QUESTIONS_COUNT > 0 ? Math.round((done / TOTAL_QUESTIONS_COUNT) * 100) : 0;
@@ -2269,7 +2384,6 @@ function testWrite() {
             document.getElementById("antiCheatBadge").classList.add("inline-flex");
             updateAntiCheatBadge();
 
-            renderExamWatermark(examState.student);
             startTimer();
             requestWakeLock();
             startSplitScreenMonitor();
@@ -2293,7 +2407,7 @@ function testWrite() {
                     showToast("หมดเวลาทำแบบทดสอบ ระบบกำลังส่งคำตอบอัตโนมัติ", "info");
                     gradeAndSubmitExam("timeout");
                 }
-            }, 500);
+            }, 1000);
         }
 
         function updateTimerUI() {
@@ -2335,6 +2449,7 @@ function testWrite() {
         }
 
         function openSubmitConfirmModal() {
+            flushPendingAnswerSave();
             const { missingP1, missingP2, totalMissing } = getMissingQuestions();
             if (totalMissing > 0) {
                 showToast(`กรุณาตอบคำตอบให้ครบทุกข้อก่อนส่ง (ยังเหลืออีก ${totalMissing} ข้อ)`, "error");
@@ -2355,6 +2470,7 @@ function testWrite() {
         }
 
         function confirmSubmitExam() {
+            flushPendingAnswerSave();
             const { totalMissing } = getMissingQuestions();
             if (totalMissing > 0) {
                 closeSubmitConfirmModal();
@@ -2440,7 +2556,7 @@ function testWrite() {
                 clearTimeout(examState.splitScreenDebounceTimer);
                 examState.splitScreenDebounceTimer = setTimeout(() => {
                     evaluateSplitScreenState();
-                }, 350);
+                }, 400);
             };
 
             window.addEventListener("resize", scheduleSplitScreenCheck);
@@ -2480,9 +2596,10 @@ function testWrite() {
                 window.screen.orientation.addEventListener("change", handleOrientationChange);
             }
 
+            // เพิ่มเวลาหน่วงตอนปิดคีย์บอร์ดเป็น 650ms เพื่อให้มือถือสเปกต่ำคืนความสูงหน้าจอทัน
             document.addEventListener("focusout", () => {
                 if (!examState.isExamActive || examState.submitted) return;
-                setTimeout(() => evaluateSplitScreenState(), 400);
+                setTimeout(() => evaluateSplitScreenState(), 650);
             });
         }
 
@@ -2749,7 +2866,7 @@ function testWrite() {
             examState.splitScreenCheckInterval = setInterval(() => {
                 if (!examState.isExamActive || examState.submitted) return;
                 evaluateSplitScreenState();
-            }, 1500);
+            }, 2500);
         }
 
         function stopSplitScreenMonitor() {
@@ -2816,7 +2933,7 @@ function testWrite() {
 
             updateSplitScreenCountdownUI();
             clearInterval(examState.splitScreenCountdownInterval);
-            examState.splitScreenCountdownInterval = setInterval(updateSplitScreenCountdownUI, 250);
+            examState.splitScreenCountdownInterval = setInterval(updateSplitScreenCountdownUI, 500);
 
             clearTimeout(examState.splitScreenGraceTimer);
             examState.splitScreenGraceTimer = setTimeout(() => {
@@ -3050,28 +3167,6 @@ function testWrite() {
             }, durationMs);
         }
 
-        function renderExamWatermark(student) {
-            const container = document.getElementById("examWatermark");
-            if (!container) return;
-            const label = `${student.name} (${student.className} เลขที่ ${student.number})`;
-            const safeLabel = escapeHTML(label);
-            let items = "";
-            for (let i = 0; i < 24; i++) {
-                items += `<div class="flex items-center justify-center">
-                    <span class="text-slate-900/[0.06] font-heading font-bold text-sm sm:text-base whitespace-nowrap" style="transform: rotate(-24deg);">${safeLabel}</span>
-                </div>`;
-            }
-            container.innerHTML = `<div class="w-full h-full grid grid-cols-2 sm:grid-cols-3 gap-10 p-6">${items}</div>`;
-            container.classList.remove("hidden");
-        }
-
-        function clearExamWatermark() {
-            const container = document.getElementById("examWatermark");
-            if (!container) return;
-            container.innerHTML = "";
-            container.classList.add("hidden");
-        }
-
         function initScreenshotProtection() {
             const handleBlockShortcut = (e) => {
                 if (!examState.isExamActive || examState.submitted) return;
@@ -3170,6 +3265,8 @@ function testWrite() {
 
         function gradeAndSubmitExam(reason = "normal") {
             if (examState.submitted) return;
+            clearTimeout(textInputDebounceTimer);
+            textInputDebounceTimer = null;
             examState.submitted = true;
             examState.isExamActive = false;
             examState.submitReason = reason;
@@ -3179,7 +3276,6 @@ function testWrite() {
             clearAwayTimers();
             stopSplitScreenMonitor();
             releaseWakeLock();
-            clearExamWatermark();
             clearActiveSession();
             clearTimeout(privacyShieldTimer);
             privacyShieldTimer = null;
@@ -3220,7 +3316,7 @@ function testWrite() {
             });
             const part1Score = Number(part1ScoreRaw.toFixed(2));
 
-            // 2) ตรวจตอนที่ 2 อัตโนมัติจาก window.EXAM_DATA.part2Questions
+            // 2) ตรวจตอนที่ 2
             let part2ScoreRaw = 0;
             let part2CorrectCount = 0;
             const part2Review = [];
@@ -3698,6 +3794,8 @@ function testWrite() {
         }
 
         function resetExam() {
+            clearTimeout(textInputDebounceTimer);
+            textInputDebounceTimer = null;
             hideAllHeldQuestions();
             clearPart1CollapseTimers();
             clearInterval(examState.timerInterval);
@@ -3722,7 +3820,6 @@ function testWrite() {
             examState.lastOrientationAngle = getScreenOrientationAngle();
             examState.baselineViewport = null;
             releaseWakeLock();
-            clearExamWatermark();
             clearTimeout(privacyShieldTimer);
             privacyShieldTimer = null;
             setPrivacyShieldVisible(false);
@@ -3763,7 +3860,6 @@ function testWrite() {
             initRefreshProtection();
             initHoldRevealListeners();
 
-            // ตรวจสอบว่ามีการรีเฟรชค้างระหว่างสอบหรือไม่ หากมีจะกู้คืนการสอบเดิมทันที
             const resumed = tryResumeActiveSession();
             if (!resumed) {
                 renderExam({ preserveOrder: false });
