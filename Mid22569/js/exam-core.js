@@ -1310,9 +1310,8 @@ function showExamClosedScreen() {
     document.getElementById("examClosedSection").classList.remove("hidden");
 }
 
-function initExamApp() {
-    const data = window.EXAM_DATA;
-    if (!data || !data.config) {
+window.addEventListener("DOMContentLoaded", () => {
+    if (!EXAM_DATA || !EXAM_DATA.config) {
         document.getElementById("introSection").classList.add("hidden");
         document.getElementById("missingDataError").classList.remove("hidden");
         return;
@@ -1336,5 +1335,4 @@ function initExamApp() {
         renderExam({ preserveOrder: false });
         updateProgress();
     }
-}
 });
