@@ -71,6 +71,13 @@
             user-select: text;
             -webkit-user-select: text;
         }
+        /* ปุ่มแตะค้างเพื่อแสดงโจทย์ (ป้องกันเมนูกดค้างและอาการหน้าจอเลื่อนบนมือถือ) */
+        .hold-reveal-btn {
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+        }
         /* บล็อกการสั่งพิมพ์หรือบันทึกเป็น PDF */
         @media print {
             body {
@@ -1021,6 +1028,9 @@ function testWrite() {
             if (CONFIG.separateQuestionAndChoices !== false) {
                 instructions.push(`ในแต่ละข้อให้กดปุ่มสลับระหว่าง <strong>"อ่านโจทย์"</strong> และ <strong>"ดูตัวเลือก / ตอบคำถาม"</strong> เพื่อเลือกคำตอบ (สามารถสลับกลับไปอ่านโจทย์ได้ตลอดเวลาโดยคำตอบไม่หาย)`);
             }
+            if (CONFIG.holdToRevealPart1 !== false && part1Questions.length > 0) {
+                instructions.push(`สำหรับ <strong>ตอนที่ 1 (ปรนัย)</strong> รูปภาพและตารางจะแสดงค้างไว้ให้ดูได้ตลอด ส่วนข้อความคำถามให้<strong>แตะปุ่มสีเหลืองค้างไว้</strong>เพื่ออ่าน (เมื่อปล่อยนิ้วข้อความคำถามจะซ่อนอัตโนมัติ)`);
+            }
             instructions.push(`เมื่อกดส่งคำตอบ ระบบจะตรวจคะแนนอัตโนมัติและส่งผลคะแนนไปยัง Google Sheet ของครูผู้สอนทันที`);
             instructions.push(`<span class="text-rose-700 font-medium"><strong>ระบบป้องกันการทุจริตและป้องกันการรีเฟรช:</strong> ห้ามรีเฟรชหน้าจอ กดย้อนกลับ สลับแท็บ เปลี่ยนหน้าต่าง สลับแอป <strong>เปิดโหมดแบ่งหน้าจอ (Split-Screen) หรือหน้าต่างลอย (Floating Window)</strong> ขณะทำข้อสอบ (อนุญาตสลับ/แบ่งหน้าจอไม่เกิน <strong>${MAX_ALLOWED_SWITCHES} ครั้ง</strong> ผ่อนผัน <strong>${GRACE_PERIOD_SECONDS} วินาที</strong>) หากเกินกำหนด ระบบจะ<strong>สิ้นสุดการสอบและส่งคะแนนพร้อมบันทึกพฤติกรรมให้ครูทันที</strong> และหากรีเฟรชหน้าจอ ระบบจะกู้คืนเวลาสอบและคำตอบเดิมต่อทันทีโดยไม่รีเซ็ตเวลา</span>`);
 
@@ -1337,8 +1347,149 @@ function testWrite() {
         }
 
         /* =========================================================================
-           5. การสร้างข้อสอบ โหมดสลับดูโจทย์/ตัวเลือก และสารบัญข้อสอบ
+           5. การสร้างข้อสอบ ระบบแตะค้างแสดงคำถาม สลับดูโจทย์/ตัวเลือก และสารบัญ
            ========================================================================= */
+        let activeHeldQuestionId = null;
+
+        function setQuestionHoldVisible(qId, visible) {
+            const contentEl = document.getElementById(`q-content-${qId}`);
+            const maskEl = document.getElementById(`q-mask-${qId}`);
+            const btnEl = document.getElementById(`hold-btn-${qId}`);
+            const btnTextEl = document.getElementById(`hold-btn-text-${qId}`);
+            if (!contentEl || !maskEl || !btnEl || !btnTextEl) return;
+
+            const hideMedia = btnEl.dataset.hideMedia === "1";
+
+            if (visible) {
+                contentEl.classList.remove("invisible", "opacity-0");
+                contentEl.classList.add("opacity-100");
+                maskEl.classList.add("hidden");
+                btnEl.className = "hold-reveal-btn w-full py-3 px-4 rounded-2xl border-2 border-blue-700 bg-blue-600 text-white font-heading font-semibold text-sm shadow-inner scale-[0.99] transition flex items-center justify-center gap-2 cursor-pointer";
+                btnTextEl.textContent = hideMedia
+                    ? "กำลังแสดงโจทย์และรูปประกอบ... (ปล่อยนิ้วเพื่อซ่อน)"
+                    : "กำลังแสดงคำถาม... (ปล่อยนิ้วเพื่อซ่อน)";
+                activeHeldQuestionId = qId;
+            } else {
+                contentEl.classList.add("invisible", "opacity-0");
+                contentEl.classList.remove("opacity-100");
+                maskEl.classList.remove("hidden");
+                btnEl.className = "hold-reveal-btn w-full py-3 px-4 rounded-2xl border-2 border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 font-heading font-semibold text-sm shadow-sm transition flex items-center justify-center gap-2 cursor-pointer";
+                btnTextEl.textContent = hideMedia
+                    ? `แตะค้างไว้ตรงนี้เพื่อแสดงโจทย์และรูปข้อที่ ${qId}`
+                    : `แตะค้างไว้ตรงนี้เพื่อแสดงคำถามข้อที่ ${qId}`;
+                if (activeHeldQuestionId === qId) activeHeldQuestionId = null;
+            }
+        }
+
+        function hideAllHeldQuestions() {
+            if (activeHeldQuestionId !== null) {
+                setQuestionHoldVisible(activeHeldQuestionId, false);
+            }
+            document.querySelectorAll('[id^="q-content-"]').forEach((el) => {
+                if (!el.classList.contains("invisible")) {
+                    const qId = Number(el.id.replace("q-content-", ""));
+                    if (!isNaN(qId)) setQuestionHoldVisible(qId, false);
+                }
+            });
+            activeHeldQuestionId = null;
+        }
+
+        function startHoldQuestion(event, qId) {
+            if (event.pointerType === "mouse" && event.button !== 0) return;
+            event.preventDefault();
+            hideAllHeldQuestions();
+            try {
+                if (event.currentTarget && event.currentTarget.setPointerCapture) {
+                    event.currentTarget.setPointerCapture(event.pointerId);
+                }
+            } catch (_) {}
+            setQuestionHoldVisible(qId, true);
+        }
+
+        function stopHoldQuestion(event, qId) {
+            if (event && event.currentTarget && event.currentTarget.releasePointerCapture) {
+                try {
+                    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+                        event.currentTarget.releasePointerCapture(event.pointerId);
+                    }
+                } catch (_) {}
+            }
+            setQuestionHoldVisible(qId, false);
+        }
+
+        function initHoldRevealListeners() {
+            window.addEventListener("pointerup", hideAllHeldQuestions);
+            window.addEventListener("pointercancel", hideAllHeldQuestions);
+            window.addEventListener("blur", hideAllHeldQuestions);
+            document.addEventListener("visibilitychange", () => {
+                if (document.hidden) hideAllHeldQuestions();
+            });
+        }
+
+        // แสดงกล่องโจทย์ตอนที่ 1 (ค่าเริ่มต้นซ่อนเฉพาะข้อความคำถามแต่แสดงรูปค้างไว้ • ใส่ hideMediaOnHold: true รายข้อเพื่อซ่อนรูปด้วยได้)
+        function renderPart1QuestionBox(q, holdMode) {
+            if (!holdMode) {
+                return `
+                    <p class="text-slate-900 font-medium text-base leading-relaxed">${escapeHTML(q.question)}</p>
+                    ${q.media || ""}`;
+            }
+
+            const hasMedia = Boolean(q.media && String(q.media).trim() !== "");
+            const hideMedia = Boolean(q.hideMediaOnHold && hasMedia);
+            const visibleMediaHTML = (!hideMedia && hasMedia)
+                ? `<div class="rounded-2xl border border-slate-200 bg-white p-3 sm:p-4">${q.media}</div>`
+                : "";
+            const hiddenContentHTML = hideMedia
+                ? `<p class="text-slate-900 font-medium text-base leading-relaxed">${escapeHTML(q.question)}</p>${q.media}`
+                : `<p class="text-slate-900 font-medium text-base leading-relaxed">${escapeHTML(q.question)}</p>`;
+            const minHeightCls = hideMedia ? "min-h-[140px]" : "min-h-[92px]";
+            const maskTitle = hideMedia
+                ? `โจทย์และรูปประกอบข้อที่ ${q.id} ถูกซ่อนไว้`
+                : `ข้อความคำถามข้อที่ ${q.id} ถูกซ่อนไว้`;
+            const maskDesc = hideMedia
+                ? "แตะปุ่มสีเหลืองด้านล่างค้างไว้เพื่อแสดงโจทย์และรูป (ปล่อยนิ้วจะซ่อนทันที)"
+                : "แตะปุ่มสีเหลืองด้านล่างค้างไว้เพื่อแสดงคำถาม (ปล่อยนิ้วจะซ่อนทันที)";
+            const btnLabel = hideMedia
+                ? `แตะค้างไว้ตรงนี้เพื่อแสดงโจทย์และรูปข้อที่ ${q.id}`
+                : `แตะค้างไว้ตรงนี้เพื่อแสดงคำถามข้อที่ ${q.id}`;
+
+            return `
+                <div class="space-y-3">
+                    ${visibleMediaHTML}
+                    <div class="relative rounded-2xl border border-slate-200 bg-slate-50/70 p-4 ${minHeightCls} flex items-center">
+                        <div id="q-content-${q.id}" class="w-full invisible opacity-0 transition-opacity duration-150 select-none pointer-events-none space-y-2">
+                            ${hiddenContentHTML}
+                        </div>
+                        <div id="q-mask-${q.id}" class="absolute inset-0 rounded-2xl bg-slate-100/95 border-2 border-dashed border-slate-300 flex flex-col items-center justify-center p-3.5 text-center select-none pointer-events-none gap-1">
+                            <div class="flex items-center gap-1.5 text-slate-700 font-heading font-semibold text-sm">
+                                <svg class="w-4 h-4 text-amber-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                </svg>
+                                <span>${maskTitle}</span>
+                            </div>
+                            <p class="text-xs text-slate-500">${maskDesc}</p>
+                        </div>
+                    </div>
+
+                    <button type="button" id="hold-btn-${q.id}" data-hide-media="${hideMedia ? "1" : "0"}"
+                        onpointerdown="startHoldQuestion(event, ${q.id})"
+                        onpointerup="stopHoldQuestion(event, ${q.id})"
+                        onpointercancel="stopHoldQuestion(event, ${q.id})"
+                        onlostpointercapture="stopHoldQuestion(event, ${q.id})"
+                        oncontextmenu="event.preventDefault(); return false;"
+                        class="hold-reveal-btn w-full py-3 px-4 rounded-2xl border-2 border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 font-heading font-semibold text-sm shadow-sm transition flex items-center justify-center gap-2 cursor-pointer">
+                        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M7 11.5V14m0-2.5v-6a1.5 1.5 0 113 0m-3 6a1.5 1.5 0 00-3 0v2a7.5 7.5 0 0015 0v-5a1.5 1.5 0 00-3 0m-6-3V11m0-5.5v-1a1.5 1.5 0 013 0v1m0 0V11m0-5.5a1.5 1.5 0 013 0v3m0 0V11" />
+                        </svg>
+                        <span id="hold-btn-text-${q.id}">${btnLabel}</span>
+                    </button>
+                </div>`;
+        }
+
         function renderSubQuestionControl(sub, ringColorClass = "focus:ring-emerald-500") {
             const onchangeHandler = "handleAnswerChange()";
             if (sub.type === "select" && Array.isArray(sub.options)) {
@@ -1355,6 +1506,7 @@ function testWrite() {
         }
 
         function switchCardView(cardKey, mode) {
+            hideAllHeldQuestions();
             const cardEl = document.getElementById(`card-${cardKey}`);
             const panelQ = document.getElementById(`panel-q-${cardKey}`);
             const panelA = document.getElementById(`panel-a-${cardKey}`);
@@ -1528,6 +1680,7 @@ function testWrite() {
         function renderExam(options = {}) {
             const preserveOrder = Boolean(options.preserveOrder);
             const separateMode = CONFIG.separateQuestionAndChoices !== false;
+            const holdPart1Mode = CONFIG.holdToRevealPart1 !== false;
 
             // สุ่มลำดับตัวเลือกตอนที่ 1 (เว้นแต่เป็นการกู้คืนเซสชันหลังรีเฟรช ให้ใช้ลำดับเดิม)
             if (!preserveOrder) {
@@ -1578,12 +1731,9 @@ function testWrite() {
                                 <span class="w-9 h-9 rounded-xl bg-blue-100 text-blue-800 font-heading font-bold text-sm flex items-center justify-center shrink-0">
                                     ${q.id}
                                 </span>
-                                <div class="flex-1 min-w-0">
-                                    <p class="text-slate-900 font-medium text-base leading-relaxed">
-                                        ${escapeHTML(q.question)}
-                                        <span class="text-xs text-blue-600 font-semibold ml-1">(${formatScore(qScore)} คะแนน)</span>
-                                    </p>
-                                    ${q.media || ""}
+                                <div class="flex-1 min-w-0 space-y-2">
+                                    <span class="inline-block text-xs text-blue-600 font-semibold">ข้อที่ ${q.id} (${formatScore(qScore)} คะแนน)</span>
+                                    ${renderPart1QuestionBox(q, holdPart1Mode)}
                                 </div>
                             </div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
@@ -1620,8 +1770,7 @@ function testWrite() {
 
                         <!-- มุมมองที่ 1: โจทย์และสื่อประกอบ (ซ่อนตัวเลือก) -->
                         <div id="panel-q-${cardKey}" class="space-y-4">
-                            <p class="text-slate-900 font-medium text-base leading-relaxed">${escapeHTML(q.question)}</p>
-                            ${q.media || ""}
+                            ${renderPart1QuestionBox(q, holdPart1Mode)}
                             <div class="pt-1 flex justify-end">
                                 <button type="button" onclick="switchCardView('${cardKey}', 'answer')"
                                     class="px-4 py-2.5 rounded-xl bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-800 font-heading font-semibold text-xs sm:text-sm transition inline-flex items-center gap-1.5">
@@ -1693,6 +1842,7 @@ function testWrite() {
         }
 
         function goToExamPage(pageIndex, options = {}) {
+            hideAllHeldQuestions();
             if (EXAM_PAGES.length === 0) return;
             const clampedIndex = Math.max(0, Math.min(EXAM_PAGES.length - 1, pageIndex));
             examState.currentPage = clampedIndex;
@@ -2222,6 +2372,7 @@ function testWrite() {
         }
 
         function handleLeaveExam(reason) {
+            hideAllHeldQuestions();
             if (!examState.isExamActive || examState.submitted) return;
             if (examState.isAwayFromExam || examState.isSplitScreenActive) return;
 
@@ -2519,6 +2670,7 @@ function testWrite() {
         }
 
         function handleSplitScreenEnter(reason) {
+            hideAllHeldQuestions();
             if (!examState.isExamActive || examState.submitted) return;
 
             const overlay = document.getElementById("splitScreenOverlay");
@@ -2772,6 +2924,7 @@ function testWrite() {
         function triggerPrivacyShield(durationMs = 2200) {
             const shield = document.getElementById("privacyShield");
             if (!shield) return;
+            hideAllHeldQuestions();
             shield.classList.remove("hidden");
             clearTimeout(privacyShieldTimer);
             privacyShieldTimer = setTimeout(() => {
@@ -2905,6 +3058,7 @@ function testWrite() {
             examState.submitted = true;
             examState.isExamActive = false;
             examState.submitReason = reason;
+            hideAllHeldQuestions();
             clearInterval(examState.timerInterval);
             clearAwayTimers();
             stopSplitScreenMonitor();
@@ -3428,6 +3582,7 @@ function testWrite() {
         }
 
         function resetExam() {
+            hideAllHeldQuestions();
             clearInterval(examState.timerInterval);
             clearActiveSession();
             examState.submitted = false;
@@ -3488,6 +3643,7 @@ function testWrite() {
             initAntiCheatListeners();
             initScreenshotProtection();
             initRefreshProtection();
+            initHoldRevealListeners();
 
             // ตรวจสอบว่ามีการรีเฟรชค้างระหว่างสอบหรือไม่ หากมีจะกู้คืนการสอบเดิมทันที
             const resumed = tryResumeActiveSession();
