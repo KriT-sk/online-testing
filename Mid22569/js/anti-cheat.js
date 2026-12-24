@@ -955,7 +955,14 @@ function buildBehaviorSummary(reason) {
 /* -------------------------------------------------------------------------
    5. ระบบบังคับโหมดเต็มหน้าจอ (Fullscreen API)
    ------------------------------------------------------------------------- */
+let fullscreenRuntimeDisabled = false;
+let fullscreenFailCount = 0;
+
 function isFullscreenSupported() {
+    // ปิดการบังคับ Fullscreen บนมือถือ/แท็บเล็ต เพราะคีย์บอร์ดบนหน้าจอจะดีดออกจาก Fullscreen
+    // ทุกครั้งที่แตะช่องพิมพ์คำตอบ (ระบบจับแอปลอย แบ่งหน้าจอ ม่านดำ 0ms และสลับแอปยังทำงานครบ)
+    if (fullscreenRuntimeDisabled || isMobileOrTabletDevice()) return false;
+
     const el = document.documentElement;
     const hasRequest = Boolean(el && (el.requestFullscreen || el.webkitRequestFullscreen));
     const enabled = document.fullscreenEnabled !== false && document.webkitFullscreenEnabled !== false;
@@ -972,21 +979,40 @@ async function enterExamFullscreen() {
     try {
         if (!isInFullscreen()) {
             if (el.requestFullscreen) {
-                await el.requestFullscreen({ navigationUI: "hide" });
+                try {
+                    await el.requestFullscreen({ navigationUI: "hide" });
+                } catch (_) {
+                    // กรณีเบราว์เซอร์ไม่รองรับ options ให้เรียกแบบมาตรฐานแทน
+                    await el.requestFullscreen();
+                }
             } else if (el.webkitRequestFullscreen) {
-                await el.webkitRequestFullscreen();
+                // อนุญาตให้พิมพ์คีย์บอร์ดได้ในโหมดเต็มจอสำหรับ Safari/WebKit
+                if (typeof Element !== "undefined" && Element.ALLOW_KEYBOARD_INPUT) {
+                    await el.webkitRequestFullscreen(Element.ALLOW_KEYBOARD_INPUT);
+                } else {
+                    await el.webkitRequestFullscreen();
+                }
             }
         }
         if (isInFullscreen()) {
+            fullscreenFailCount = 0;
             handleFullscreenReturned();
+            return true;
         }
-        return true;
     } catch (_) {
+        fullscreenFailCount += 1;
+        // หากอุปกรณ์/เบราว์เซอร์ปฏิเสธโหมดเต็มจอซ้ำ ให้ปลดม่านบังอัตโนมัติเพื่อไม่ให้นักเรียนติดค้าง
+        if (fullscreenFailCount >= 2) {
+            fullscreenRuntimeDisabled = true;
+            clearFullscreenGuard();
+            return false;
+        }
         if (examState.isExamActive && !examState.submitted) {
             requireFullscreenPrompt(false);
         }
         return false;
     }
+    return false;
 }
 
 function exitExamFullscreen() {
@@ -1010,6 +1036,7 @@ function clearFullscreenGuard() {
     examState.fullscreenExitStartTimeStr = "";
     examState.fullscreenViolationRecorded = false;
     examState.fullscreenLogIndex = -1;
+    fullscreenFailCount = 0;
     const overlay = document.getElementById("fullscreenOverlay");
     if (overlay) overlay.classList.add("hidden");
 }
@@ -1047,7 +1074,7 @@ function handleFullscreenChange() {
     if (!isFullscreenSupported()) return;
 
     if (!isInFullscreen()) {
-        if (document.hidden) return;
+        if (document.hidden || isNativeSelectFocused()) return;
         if (examState.isFullscreenExitActive) return;
 
         examState.isFullscreenExitActive = true;
