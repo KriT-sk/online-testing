@@ -1,8 +1,14 @@
 /* =========================================================================
    js/anti-cheat.js
    ระบบป้องกันการทุจริต: กันรีเฟรช/ปุ่มย้อนกลับ, สลับแท็บ/สลับแอป,
-   แบ่งหน้าจอ (Split-Screen/Floating Window), Wake Lock, กันแคปจอ และลายน้ำ
+   จับแอปลอย (Focus Polling + ม่านดำ 0ms + นับสลับสั้นสะสม),
+   แบ่งหน้าจอ (Split-Screen/Floating Window), โหมดเต็มหน้าจอ (Fullscreen API),
+   Wake Lock, กันแคปจอ และลายน้ำ
    ========================================================================= */
+
+let focusPollInterval = null;
+let shortBlurCount = 0;
+const MAX_SHORT_BLURS = 3; // แอบแตะแอปลอย/สลับหน้าจอระยะสั้นสะสมครบ 3 ครั้ง = นับความผิด 1 ครั้ง
 
 /* -------------------------------------------------------------------------
    1. ป้องกันการรีเฟรชหน้าจอ ปุ่มย้อนกลับ และ Pull-to-Refresh
@@ -75,7 +81,7 @@ function initRefreshProtection() {
 }
 
 /* -------------------------------------------------------------------------
-   2. ป้องกันหน้าจอดับอัตโนมัติ (Wake Lock) และตัวช่วยตรวจสอบสถานะ
+   2. ป้องกันหน้าจอดับอัตโนมัติ (Wake Lock) และตัวช่วยตรวจสอบสถานะโฟกัส
    ------------------------------------------------------------------------- */
 async function requestWakeLock() {
     if (!("wakeLock" in navigator) || !examState.isExamActive || examState.submitted) return;
@@ -108,9 +114,22 @@ function clearAwayTimers() {
     }
 }
 
-function isFormControlFocused() {
+// ใช้เช็กเฉพาะตอนคีย์บอร์ดมือถือเด้ง (สำหรับตัวตรวจ Split-Screen เท่านั้น ไม่รวมปุ่ม radio)
+function isTextKeyboardFocused() {
     const el = document.activeElement;
-    return Boolean(el && ["SELECT", "INPUT", "TEXTAREA", "OPTION"].includes(el.tagName));
+    if (!el) return false;
+    if (el.tagName === "TEXTAREA") return true;
+    if (el.tagName === "INPUT") {
+        const type = (el.type || "text").toLowerCase();
+        return !["radio", "checkbox", "button", "submit", "reset"].includes(type);
+    }
+    return false;
+}
+
+// ใช้ยกเว้น blur เฉพาะตอนเปิดเมนู dropdown ของ <select> บนมือถือ
+function isNativeSelectFocused() {
+    const el = document.activeElement;
+    return Boolean(el && (el.tagName === "SELECT" || el.tagName === "OPTION"));
 }
 
 function updateAntiCheatBadge() {
@@ -137,7 +156,7 @@ function updateAntiCheatBadge() {
 }
 
 /* -------------------------------------------------------------------------
-   3. ตรวจจับการสลับแท็บ เปลี่ยนหน้าต่าง และการแบ่งหน้าจอ (Split-Screen)
+   3. ตรวจจับการสลับแท็บ แอปลอย เปลี่ยนหน้าต่าง และแบ่งหน้าจอ (Split-Screen)
    ------------------------------------------------------------------------- */
 function initAntiCheatListeners() {
     document.addEventListener("visibilitychange", () => {
@@ -150,16 +169,21 @@ function initAntiCheatListeners() {
 
     window.addEventListener("blur", () => {
         if (!examState.isExamActive || examState.submitted || examState.isAwayFromExam) return;
-        if (!document.hidden && isFormControlFocused()) return;
+        if (!document.hidden && isNativeSelectFocused()) return;
+
+        // กางม่านดำบังข้อสอบทันที (0ms) เมื่อหลุดโฟกัสไปยังแอปลอย/หน้าต่างอื่น
+        setPrivacyShieldVisible(true);
 
         clearTimeout(examState.blurCheckTimer);
         examState.blurCheckTimer = setTimeout(() => {
             examState.blurCheckTimer = null;
             if (!examState.isExamActive || examState.submitted || examState.isAwayFromExam) return;
-            if (!document.hasFocus() && !isFormControlFocused()) {
-                handleLeaveExam("เปลี่ยนหน้าต่างหรือสลับแอป");
+            if (!document.hasFocus() && !isNativeSelectFocused()) {
+                handleLeaveExam("เปิดแอปลอย / หน้าต่างอื่นทับหน้าสอบ");
+            } else if (!document.hidden) {
+                setPrivacyShieldVisible(false);
             }
-        }, 250);
+        }, 150);
     });
 
     window.addEventListener("focus", () => {
@@ -219,6 +243,10 @@ function initAntiCheatListeners() {
         if (!examState.isExamActive || examState.submitted) return;
         setTimeout(() => evaluateSplitScreenState(), 400);
     });
+
+    // ตรวจจับการเข้า-ออกโหมดเต็มหน้าจอ (Fullscreen API)
+    document.addEventListener("fullscreenchange", handleFullscreenChange);
+    document.addEventListener("webkitfullscreenchange", handleFullscreenChange);
 }
 
 function handleLeaveExam(reason) {
@@ -264,7 +292,7 @@ function recordSwitchViolation(reason, durationSec, timeStr) {
     }
 }
 
-function commitAntiCheatViolation(reason, durationSec, timeStr, fromSplitScreen = false) {
+function commitAntiCheatViolation(reason, durationSec, timeStr, fromOverlayGuard = false) {
     examState.lastSwitchTimestamp = Date.now();
     examState.switchCount += 1;
 
@@ -291,7 +319,7 @@ function commitAntiCheatViolation(reason, durationSec, timeStr, fromSplitScreen 
         closeSubmitConfirmModal();
         gradeAndSubmitExam("switch_limit");
 
-        if (!document.hidden || fromSplitScreen) {
+        if (!document.hidden || fromOverlayGuard) {
             examState.isAwayFromExam = false;
             examState.pendingTerminatedModal = false;
             showAntiCheatModal(true);
@@ -346,7 +374,7 @@ function detectSplitScreenOrFloating() {
     const inIframe = isRunningInIframe();
     const isMobile = isMobileOrTabletDevice();
     const base = examState.baselineViewport;
-    const keyboardLikelyOpen = isFormControlFocused();
+    const keyboardLikelyOpen = isTextKeyboardFocused();
 
     if (isPinchZoomed() && !examState.isSplitScreenActive) {
         return { isSplit: false, reason: "" };
@@ -484,6 +512,21 @@ function startSplitScreenMonitor() {
         if (!examState.isExamActive || examState.submitted) return;
         evaluateSplitScreenState();
     }, 1500);
+
+    // ตรวจจับแอปลอย/หน้าต่างซ้อนทับ (หน้าเว็บยังเปิดอยู่แต่หลุดโฟกัส) ทุก 0.5 วินาที
+    focusPollInterval = setInterval(() => {
+        if (!examState.isExamActive || examState.submitted) return;
+        if (document.hidden) return;
+
+        if (!document.hasFocus() && !isNativeSelectFocused()) {
+            setPrivacyShieldVisible(true);
+            if (!examState.isAwayFromExam && !examState.isSplitScreenActive) {
+                handleLeaveExam("เปิดแอปลอย / หน้าต่างอื่นทับหน้าสอบ");
+            }
+        } else if (document.hasFocus() && examState.isAwayFromExam) {
+            handleReturnToExam();
+        }
+    }, 500);
 }
 
 function stopSplitScreenMonitor() {
@@ -491,6 +534,9 @@ function stopSplitScreenMonitor() {
     clearInterval(examState.splitScreenCountdownInterval);
     clearTimeout(examState.splitScreenDebounceTimer);
     clearInterval(examState.splitScreenCheckInterval);
+    clearInterval(focusPollInterval);
+    focusPollInterval = null;
+    shortBlurCount = 0;
     examState.splitScreenGraceTimer = null;
     examState.splitScreenCountdownInterval = null;
     examState.splitScreenDebounceTimer = null;
@@ -508,6 +554,7 @@ function stopSplitScreenMonitor() {
 function evaluateSplitScreenState() {
     if (!examState.isExamActive || examState.submitted) return;
     if (document.hidden) return;
+    if (examState.isFullscreenExitActive) return;
     if (Date.now() < examState.orientationCooldownUntil) return;
 
     const status = detectSplitScreenOrFloating();
@@ -647,15 +694,35 @@ function handleReturnToExam() {
                     examState.pendingLeaveTimeStr
                 );
             } else {
-                examState.isAwayFromExam = false;
-                examState.awayStartTime = null;
-                examState.activeLogIndex = -1;
-                examState.pendingLeaveReason = "";
-                examState.pendingLeaveTimeStr = "";
-                if (elapsedMs >= 800) {
-                    showToast(`กลับเข้าหน้าสอบภายในช่วงผ่อนผัน ${GRACE_PERIOD_SECONDS} วินาที (ไม่นับเป็นการสลับหน้าจอ)`, "info");
+                if (elapsedMs >= 600) {
+                    shortBlurCount += 1;
+                    if (shortBlurCount >= MAX_SHORT_BLURS) {
+                        shortBlurCount = 0;
+                        recordSwitchViolation(
+                            `แอบเปิดแอปลอย/สลับหน้าจอระยะสั้นสะสมครบ ${MAX_SHORT_BLURS} ครั้ง`,
+                            elapsedSec,
+                            examState.pendingLeaveTimeStr
+                        );
+                    } else {
+                        examState.isAwayFromExam = false;
+                        examState.awayStartTime = null;
+                        examState.activeLogIndex = -1;
+                        examState.pendingLeaveReason = "";
+                        examState.pendingLeaveTimeStr = "";
+                        showToast(`ตรวจพบการหลุดโฟกัส/เปิดแอปลอยสั้นๆ (${shortBlurCount}/${MAX_SHORT_BLURS} ครั้งก่อนนับความผิด)`, "error");
+                        if (isFullscreenSupported() && !isInFullscreen() && !examState.isFullscreenExitActive) {
+                            requireFullscreenPrompt(false);
+                        }
+                        return;
+                    }
+                } else {
+                    examState.isAwayFromExam = false;
+                    examState.awayStartTime = null;
+                    examState.activeLogIndex = -1;
+                    examState.pendingLeaveReason = "";
+                    examState.pendingLeaveTimeStr = "";
+                    return;
                 }
-                return;
             }
         } else if (examState.awayViolationRecorded && examState.activeLogIndex >= 0 && examState.switchLogs[examState.activeLogIndex]) {
             if (elapsedSec !== null) {
@@ -687,6 +754,9 @@ function handleReturnToExam() {
     }
 
     if (examState.isExamActive && !examState.submitted && !document.hidden) {
+        if (isFullscreenSupported() && !isInFullscreen() && !examState.isFullscreenExitActive) {
+            requireFullscreenPrompt(false);
+        }
         setTimeout(() => evaluateSplitScreenState(), 180);
     }
 }
@@ -708,15 +778,15 @@ function showAntiCheatModal(isTerminated) {
             <span class="font-mono text-slate-500 shrink-0">${escapeHTML(log.time)} น.</span>
         </div>`;
     }).join("");
-    logBox.innerHTML = `<p class="font-semibold text-slate-700 mb-1">บันทึกประวัติการออกจากหน้าสอบ (เกินเวลาผ่อนผัน ${GRACE_PERIOD_SECONDS} วินาที):</p>${logsHTML}`;
+    logBox.innerHTML = `<p class="font-semibold text-slate-700 mb-1">บันทึกประวัติพฤติกรรมผิดปกติระหว่างสอบ:</p>${logsHTML}`;
 
     if (isTerminated) {
         header.className = "bg-gradient-to-r from-rose-600 to-red-700 text-white px-6 py-4 flex items-center gap-3";
         title.textContent = "สิ้นสุดการสอบอัตโนมัติ!";
         subtitle.className = "text-rose-100 text-xs";
-        subtitle.textContent = `คุณสลับหน้าจอหรือออกจากแอปเกินกำหนด ${MAX_ALLOWED_SWITCHES} ครั้ง`;
+        subtitle.textContent = `คุณสลับหน้าจอ เปิดแอปลอย หรือออกจากเต็มจอเกินกำหนด ${MAX_ALLOWED_SWITCHES} ครั้ง`;
         banner.className = "rounded-2xl p-3.5 text-center border bg-rose-50 border-rose-200 text-rose-800 font-heading font-bold text-sm";
-        banner.textContent = `ตรวจพบการสลับหน้าจอครั้งที่ ${examState.switchCount} (เกินกำหนด ${MAX_ALLOWED_SWITCHES} ครั้ง)`;
+        banner.textContent = `ตรวจพบพฤติกรรมผิดปกติครั้งที่ ${examState.switchCount} (เกินกำหนด ${MAX_ALLOWED_SWITCHES} ครั้ง)`;
         msg.innerHTML = `ระบบได้<strong>ยุติการทำแบบทดสอบของคุณทันที</strong> และดำเนินการตรวจคำตอบพร้อม<strong>ส่งคะแนนสอบและบันทึกพฤติกรรมให้ครูผู้สอนเรียบร้อยแล้ว</strong>`;
         btn.className = "w-full py-3 px-5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-heading font-bold text-sm shadow-sm transition";
         btn.textContent = "รับทราบและดูผลคะแนน";
@@ -724,23 +794,23 @@ function showAntiCheatModal(isTerminated) {
         const remain = MAX_ALLOWED_SWITCHES - examState.switchCount;
         const isLastWarning = remain <= 0;
         const lastLog = examState.switchLogs[examState.switchLogs.length - 1];
-        const durInfo = lastLog && lastLog.durationSec !== null ? ` (ออกจากหน้าจอนาน ${lastLog.durationSec} วินาที)` : "";
+        const durInfo = lastLog && lastLog.durationSec !== null ? ` (นาน ${lastLog.durationSec} วินาที)` : "";
 
         header.className = isLastWarning
             ? "bg-gradient-to-r from-orange-600 to-rose-600 text-white px-6 py-4 flex items-center gap-3"
             : "bg-gradient-to-r from-amber-500 to-orange-500 text-white px-6 py-4 flex items-center gap-3";
-        title.textContent = isLastWarning ? "คำเตือนครั้งสุดท้าย!" : "แจ้งเตือนการสลับหน้าจอ";
+        title.textContent = isLastWarning ? "คำเตือนครั้งสุดท้าย!" : "แจ้งเตือนพฤติกรรมการสอบ";
         subtitle.className = "text-amber-100 text-xs";
-        subtitle.textContent = `ระบบตรวจพบการออกจากหน้าสอบเกินเวลาผ่อนผัน ${GRACE_PERIOD_SECONDS} วินาที`;
+        subtitle.textContent = "ระบบตรวจพบการออกจากหน้าสอบ เปิดแอปลอย หรือออกจากโหมดเต็มจอ";
         banner.className = isLastWarning
             ? "rounded-2xl p-3.5 text-center border bg-rose-50 border-rose-200 text-rose-800 font-heading font-bold text-sm"
             : "rounded-2xl p-3.5 text-center border bg-amber-50 border-amber-200 text-amber-900 font-heading font-bold text-sm";
-        banner.textContent = `สลับหน้าจอแล้ว ${examState.switchCount} / ${MAX_ALLOWED_SWITCHES} ครั้ง${durInfo}`;
+        banner.textContent = `บันทึกพฤติกรรมแล้ว ${examState.switchCount} / ${MAX_ALLOWED_SWITCHES} ครั้ง${durInfo}`;
 
         if (isLastWarning) {
-            msg.innerHTML = `คุณสลับหน้าจอครบ <strong>${MAX_ALLOWED_SWITCHES} ครั้งแล้ว</strong> กรุณาอยู่ในหน้าข้อสอบจนกว่าจะส่งคำตอบ <span class="text-rose-700 font-semibold">หากสลับหน้าจอหรือออกจากแอปเกิน ${GRACE_PERIOD_SECONDS} วินาทีอีกครั้ง ระบบจะสิ้นสุดการสอบและส่งคะแนนพร้อมพฤติกรรมให้ครูผู้สอนทันที!</span>`;
+            msg.innerHTML = `คุณทำผิดกติกาครบ <strong>${MAX_ALLOWED_SWITCHES} ครั้งแล้ว</strong> กรุณาอยู่ในหน้าข้อสอบแบบเต็มหน้าจอจนกว่าจะส่งคำตอบ <span class="text-rose-700 font-semibold">หากตรวจพบอีกครั้ง ระบบจะสิ้นสุดการสอบและส่งคะแนนพร้อมพฤติกรรมให้ครูผู้สอนทันที!</span>`;
         } else {
-            msg.innerHTML = `กรุณาอย่าสลับแท็บ เปลี่ยนหน้าต่าง หรือเปิดแอปอื่นขณะทำข้อสอบ (เหลือสิทธิ์เตือนอีก <strong>${remain} ครั้ง</strong> • ผ่อนผันไม่เกิน ${GRACE_PERIOD_SECONDS} วินาที) หากสลับเกิน ${MAX_ALLOWED_SWITCHES} ครั้ง ระบบจะสิ้นสุดการสอบและส่งคะแนนพร้อมบันทึกพฤติกรรมให้ครูทันที`;
+            msg.innerHTML = `กรุณาอย่าสลับแท็บ เปิดแอปลอย แบ่งหน้าจอ หรือออกจากโหมดเต็มจอขณะทำข้อสอบ (เหลือสิทธิ์เตือนอีก <strong>${remain} ครั้ง</strong> • ผ่อนผันไม่เกิน ${GRACE_PERIOD_SECONDS} วินาที) หากเกิน ${MAX_ALLOWED_SWITCHES} ครั้ง ระบบจะสิ้นสุดการสอบและส่งคะแนนให้ครูทันที`;
         }
 
         btn.className = "w-full py-3 px-5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-heading font-bold text-sm shadow-sm transition";
@@ -858,15 +928,15 @@ function buildBehaviorSummary(reason) {
 
     if (reason === "switch_limit") {
         return {
-            statusText: `สิ้นสุดสอบอัตโนมัติ (สลับ/แบ่งหน้าจอ ${count} ครั้ง เกินกำหนด ${MAX_ALLOWED_SWITCHES} ครั้ง)${refreshSuffix}`,
-            shortTag: `สิ้นสุดสอบอัตโนมัติ - สลับ/แบ่งหน้าจอ ${count} ครั้ง [${logTimes}]${refreshSuffix}`,
+            statusText: `สิ้นสุดสอบอัตโนมัติ (ผิดกติกา ${count} ครั้ง เกินกำหนด ${MAX_ALLOWED_SWITCHES} ครั้ง)${refreshSuffix}`,
+            shortTag: `สิ้นสุดสอบอัตโนมัติ - ผิดกติกา ${count} ครั้ง [${logTimes}]${refreshSuffix}`,
             level: "danger"
         };
     }
     if (count > 0 || refreshCount > 0) {
         const timeoutSuffix = reason === "timeout" ? " • หมดเวลาสอบ" : "";
         const parts = [];
-        if (count > 0) parts.push(`สลับ/แบ่งหน้าจอ ${count} ครั้ง`);
+        if (count > 0) parts.push(`สลับ/แอปลอย/ออกจากเต็มจอ ${count} ครั้ง`);
         if (refreshCount > 0) parts.push(`รีเฟรชหน้าจอ ${refreshCount} ครั้ง`);
         const detailLog = logTimes ? ` [${logTimes}]` : "";
         return {
@@ -876,8 +946,209 @@ function buildBehaviorSummary(reason) {
         };
     }
     return {
-        statusText: reason === "timeout" ? "ปกติ (ไม่มีการสลับ/แบ่งหน้าจอ • ส่งอัตโนมัติเมื่อหมดเวลา)" : "ปกติ (ไม่มีการสลับ/แบ่งหน้าจอ)",
-        shortTag: reason === "timeout" ? "ปกติ (สลับ/แบ่งหน้าจอ 0 ครั้ง • หมดเวลา)" : "ปกติ (สลับ/แบ่งหน้าจอ 0 ครั้ง)",
+        statusText: reason === "timeout" ? "ปกติ (ไม่มีการสลับ/แอปลอย/ออกจากเต็มจอ • ส่งอัตโนมัติเมื่อหมดเวลา)" : "ปกติ (ไม่มีการสลับ/แอปลอย/ออกจากเต็มจอ)",
+        shortTag: reason === "timeout" ? "ปกติ (0 ครั้ง • หมดเวลา)" : "ปกติ (0 ครั้ง)",
         level: "normal"
     };
+}
+
+/* -------------------------------------------------------------------------
+   5. ระบบบังคับโหมดเต็มหน้าจอ (Fullscreen API)
+   ------------------------------------------------------------------------- */
+function isFullscreenSupported() {
+    const el = document.documentElement;
+    const hasRequest = Boolean(el && (el.requestFullscreen || el.webkitRequestFullscreen));
+    const enabled = document.fullscreenEnabled !== false && document.webkitFullscreenEnabled !== false;
+    return hasRequest && enabled;
+}
+
+function isInFullscreen() {
+    return Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+}
+
+async function enterExamFullscreen() {
+    if (!isFullscreenSupported()) return false;
+    const el = document.documentElement;
+    try {
+        if (!isInFullscreen()) {
+            if (el.requestFullscreen) {
+                await el.requestFullscreen({ navigationUI: "hide" });
+            } else if (el.webkitRequestFullscreen) {
+                await el.webkitRequestFullscreen();
+            }
+        }
+        if (isInFullscreen()) {
+            handleFullscreenReturned();
+        }
+        return true;
+    } catch (_) {
+        if (examState.isExamActive && !examState.submitted) {
+            requireFullscreenPrompt(false);
+        }
+        return false;
+    }
+}
+
+function exitExamFullscreen() {
+    if (!isInFullscreen()) return;
+    try {
+        if (document.exitFullscreen) {
+            document.exitFullscreen().catch(() => {});
+        } else if (document.webkitExitFullscreen) {
+            document.webkitExitFullscreen();
+        }
+    } catch (_) {}
+}
+
+function clearFullscreenGuard() {
+    clearTimeout(examState.fullscreenGraceTimer);
+    clearInterval(examState.fullscreenCountdownInterval);
+    examState.fullscreenGraceTimer = null;
+    examState.fullscreenCountdownInterval = null;
+    examState.isFullscreenExitActive = false;
+    examState.fullscreenExitStartTime = null;
+    examState.fullscreenExitStartTimeStr = "";
+    examState.fullscreenViolationRecorded = false;
+    examState.fullscreenLogIndex = -1;
+    const overlay = document.getElementById("fullscreenOverlay");
+    if (overlay) overlay.classList.add("hidden");
+}
+
+function requireFullscreenPrompt(countPenalty = false) {
+    if (!isFullscreenSupported() || isInFullscreen()) return;
+    if (!examState.isExamActive || examState.submitted) return;
+
+    const overlay = document.getElementById("fullscreenOverlay");
+    const titleEl = document.getElementById("fullscreenOverlayTitle");
+    const subEl = document.getElementById("fullscreenOverlaySubtitle");
+    const banner = document.getElementById("fullscreenStatusBanner");
+
+    if (countPenalty) {
+        if (titleEl) titleEl.textContent = "ตรวจพบการออกจากโหมดเต็มหน้าจอ!";
+        if (subEl) {
+            subEl.innerHTML = "ไม่อนุญาตให้ออกจากโหมดเต็มหน้าจอขณะทำแบบทดสอบ กรุณากดปุ่มด้านล่างเพื่อกลับเข้าสู่<strong>โหมดเต็มหน้าจอทันที</strong>";
+        }
+    } else {
+        if (titleEl) titleEl.textContent = "ต้องเปิดโหมดเต็มหน้าจอก่อนทำข้อสอบต่อ";
+        if (subEl) {
+            subEl.innerHTML = "กรุณากดปุ่มด้านล่างเพื่อกลับเข้าสู่<strong>โหมดเต็มหน้าจอ (Fullscreen)</strong> จึงจะมองเห็นโจทย์และทำข้อสอบต่อได้";
+        }
+        if (banner) {
+            banner.className = "rounded-2xl p-3.5 bg-blue-500/15 border border-blue-400/40 text-blue-200 font-heading font-bold text-sm";
+            banner.textContent = "กดปุ่มด้านล่างเพื่อเข้าสู่โหมดเต็มหน้าจอและทำข้อสอบต่อ";
+        }
+    }
+
+    if (overlay) overlay.classList.remove("hidden");
+}
+
+function handleFullscreenChange() {
+    if (!examState.isExamActive || examState.submitted) return;
+    if (!isFullscreenSupported()) return;
+
+    if (!isInFullscreen()) {
+        if (document.hidden) return;
+        if (examState.isFullscreenExitActive) return;
+
+        examState.isFullscreenExitActive = true;
+        examState.fullscreenViolationRecorded = false;
+        examState.fullscreenLogIndex = -1;
+        examState.fullscreenExitStartTime = Date.now();
+        examState.fullscreenExitStartTimeStr = new Date().toLocaleTimeString("th-TH", {
+            hour: "2-digit",
+            minute: "2-digit",
+            second: "2-digit"
+        });
+
+        requireFullscreenPrompt(true);
+        updateFullscreenCountdownUI();
+
+        clearInterval(examState.fullscreenCountdownInterval);
+        examState.fullscreenCountdownInterval = setInterval(updateFullscreenCountdownUI, 250);
+
+        clearTimeout(examState.fullscreenGraceTimer);
+        examState.fullscreenGraceTimer = setTimeout(() => {
+            examState.fullscreenGraceTimer = null;
+            clearInterval(examState.fullscreenCountdownInterval);
+            examState.fullscreenCountdownInterval = null;
+
+            if (!examState.isExamActive || examState.submitted || isInFullscreen()) return;
+
+            const elapsedSec = Math.max(
+                GRACE_PERIOD_SECONDS,
+                Number(((Date.now() - examState.fullscreenExitStartTime) / 1000).toFixed(1))
+            );
+            examState.fullscreenViolationRecorded = true;
+            examState.fullscreenLogIndex = commitAntiCheatViolation(
+                "ออกจากโหมดเต็มหน้าจอ (Fullscreen)",
+                elapsedSec,
+                examState.fullscreenExitStartTimeStr,
+                true
+            );
+
+            if (!examState.submitted) {
+                const banner = document.getElementById("fullscreenStatusBanner");
+                if (banner) {
+                    banner.className = "rounded-2xl p-3.5 bg-rose-500/20 border border-rose-400/50 text-rose-200 font-heading font-bold text-sm";
+                    banner.textContent = `บันทึกพฤติกรรมแล้ว (${examState.switchCount}/${MAX_ALLOWED_SWITCHES} ครั้ง) — กรุณากลับเข้าโหมดเต็มหน้าจอเพื่อทำข้อสอบต่อ`;
+                }
+            }
+        }, GRACE_PERIOD_MS);
+    } else {
+        handleFullscreenReturned();
+    }
+}
+
+function updateFullscreenCountdownUI() {
+    if (!examState.isFullscreenExitActive || examState.fullscreenViolationRecorded) return;
+    const banner = document.getElementById("fullscreenStatusBanner");
+    if (!banner) return;
+    const remainMs = Math.max(0, GRACE_PERIOD_MS - (Date.now() - examState.fullscreenExitStartTime));
+    const remainSec = Math.ceil(remainMs / 1000);
+    banner.className = "rounded-2xl p-3.5 bg-amber-500/15 border border-amber-400/40 text-amber-300 font-heading font-bold text-sm";
+    banner.textContent = `กรุณากลับเข้าโหมดเต็มหน้าจอภายใน ${remainSec} วินาที มิฉะนั้นระบบจะนับความผิดทันที`;
+}
+
+function handleFullscreenReturned() {
+    const overlay = document.getElementById("fullscreenOverlay");
+    if (overlay) overlay.classList.add("hidden");
+
+    const wasActive = examState.isFullscreenExitActive;
+    const elapsedMs = examState.fullscreenExitStartTime ? (Date.now() - examState.fullscreenExitStartTime) : 0;
+    const elapsedSec = elapsedMs > 0 ? Math.max(0.1, Number((elapsedMs / 1000).toFixed(1))) : null;
+    const wasViolation = examState.fullscreenViolationRecorded;
+    const logIndex = examState.fullscreenLogIndex;
+
+    clearTimeout(examState.fullscreenGraceTimer);
+    clearInterval(examState.fullscreenCountdownInterval);
+    examState.fullscreenGraceTimer = null;
+    examState.fullscreenCountdownInterval = null;
+    examState.isFullscreenExitActive = false;
+    examState.fullscreenExitStartTime = null;
+    examState.fullscreenExitStartTimeStr = "";
+    examState.fullscreenViolationRecorded = false;
+    examState.fullscreenLogIndex = -1;
+
+    if (wasViolation && logIndex >= 0 && examState.switchLogs[logIndex] && elapsedSec !== null) {
+        examState.switchLogs[logIndex].durationSec = elapsedSec;
+        saveActiveSession();
+    }
+
+    if (examState.isExamActive && !examState.submitted) {
+        updateBaselineViewport(
+            window.innerWidth,
+            window.innerHeight,
+            window.outerWidth || window.innerWidth,
+            window.outerHeight || window.innerHeight,
+            window.devicePixelRatio || 1
+        );
+
+        if (wasActive) {
+            if (wasViolation) {
+                showAntiCheatModal(false);
+            } else if (elapsedMs >= 500) {
+                showToast(`กลับเข้าโหมดเต็มหน้าจอภายในช่วงผ่อนผัน ${GRACE_PERIOD_SECONDS} วินาที (ไม่นับความผิด)`, "info");
+            }
+        }
+    }
 }
