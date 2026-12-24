@@ -1035,7 +1035,7 @@ function testWrite() {
                 instructions.push(`ในแต่ละข้อให้กดปุ่มสลับระหว่าง <strong>"อ่านโจทย์"</strong> และ <strong>"ดูตัวเลือก / ตอบคำถาม"</strong> เพื่อเลือกคำตอบ (สามารถสลับกลับไปอ่านโจทย์ได้ตลอดเวลาโดยคำตอบไม่หาย)`);
             }
             if (CONFIG.holdToRevealPart1 !== false && part1Questions.length > 0) {
-                instructions.push(`สำหรับ <strong>ตอนที่ 1 (ปรนัย)</strong> รูปภาพและตารางจะแสดงค้างไว้ให้ดูได้ตลอด ส่วนข้อความคำถามให้<strong>แตะปุ่มสีเหลืองค้างไว้</strong>เพื่ออ่าน (เมื่อปล่อยนิ้วข้อความคำถามจะซ่อนอัตโนมัติ)`);
+                instructions.push(`สำหรับ <strong>ตอนที่ 1 (ปรนัย)</strong> สามารถดูรูปภาพ กราฟ และตารางข้อมูลได้ตามปกติ ส่วนข้อความคำถามให้<strong>แตะปุ่มสีเหลืองค้างไว้</strong>เพื่ออ่าน (ระหว่างกดค้างระบบจะ<strong>ซ่อนภาพ/กราฟ/ตารางชั่วคราว</strong> และเมื่อปล่อยนิ้วข้อมูลประกอบจะแสดงกลับมาอัตโนมัติ)`);
             }
             if (part1Questions.length > 0) {
                 instructions.push(`เมื่อเลือกคำตอบในตอนที่ 1 แล้ว ข้อนั้นจะ<strong>ย่อเก็บอัตโนมัติ</strong>เพื่อประหยัดพื้นที่หน้าจอ (สามารถแตะที่ข้อหรือสารบัญเพื่อขยายแก้ไขคำตอบได้ตลอดเวลา)`);
@@ -1359,36 +1359,46 @@ function testWrite() {
         }
 
         /* =========================================================================
-           5. การสร้างข้อสอบ แตะค้างแสดงคำถาม ย่อข้อที่ตอบแล้ว สลับดูโจทย์/ตัวเลือก
+           5. การสร้างข้อสอบ แตะค้างแสดงคำถาม (พร้อมซ่อนภาพ/กราฟ/ตาราง) ย่อข้อที่ตอบแล้ว
            ========================================================================= */
         let activeHeldQuestionId = null;
 
         function setQuestionHoldVisible(qId, visible) {
             const contentEl = document.getElementById(`q-content-${qId}`);
             const maskEl = document.getElementById(`q-mask-${qId}`);
+            const mediaContentEl = document.getElementById(`q-media-content-${qId}`);
+            const mediaMaskEl = document.getElementById(`q-media-mask-${qId}`);
             const btnEl = document.getElementById(`hold-btn-${qId}`);
             const btnTextEl = document.getElementById(`hold-btn-text-${qId}`);
             if (!contentEl || !maskEl || !btnEl || !btnTextEl) return;
 
-            const hideMedia = btnEl.dataset.hideMedia === "1";
+            const hasMedia = Boolean(mediaContentEl && mediaMaskEl);
 
             if (visible) {
+                if (hasMedia) {
+                    mediaContentEl.classList.add("invisible", "opacity-0");
+                    mediaContentEl.classList.remove("opacity-100");
+                    mediaMaskEl.classList.remove("hidden");
+                }
                 contentEl.classList.remove("invisible", "opacity-0");
                 contentEl.classList.add("opacity-100");
                 maskEl.classList.add("hidden");
                 btnEl.className = "hold-reveal-btn w-full py-3 px-4 rounded-2xl border-2 border-blue-700 bg-blue-600 text-white font-heading font-semibold text-sm shadow-inner scale-[0.99] transition flex items-center justify-center gap-2 cursor-pointer";
-                btnTextEl.textContent = hideMedia
-                    ? "กำลังแสดงโจทย์และรูปประกอบ... (ปล่อยนิ้วเพื่อซ่อน)"
+                btnTextEl.textContent = hasMedia
+                    ? "กำลังแสดงคำถาม... (ซ่อนภาพ/กราฟ/ตารางชั่วคราว • ปล่อยนิ้วเพื่อดูข้อมูล)"
                     : "กำลังแสดงคำถาม... (ปล่อยนิ้วเพื่อซ่อน)";
                 activeHeldQuestionId = qId;
             } else {
                 contentEl.classList.add("invisible", "opacity-0");
                 contentEl.classList.remove("opacity-100");
                 maskEl.classList.remove("hidden");
+                if (hasMedia) {
+                    mediaContentEl.classList.remove("invisible", "opacity-0");
+                    mediaContentEl.classList.add("opacity-100");
+                    mediaMaskEl.classList.add("hidden");
+                }
                 btnEl.className = "hold-reveal-btn w-full py-3 px-4 rounded-2xl border-2 border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 font-heading font-semibold text-sm shadow-sm transition flex items-center justify-center gap-2 cursor-pointer";
-                btnTextEl.textContent = hideMedia
-                    ? `แตะค้างไว้ตรงนี้เพื่อแสดงโจทย์และรูปข้อที่ ${qId}`
-                    : `แตะค้างไว้ตรงนี้เพื่อแสดงคำถามข้อที่ ${qId}`;
+                btnTextEl.textContent = `แตะค้างไว้ตรงนี้เพื่อแสดงคำถามข้อที่ ${qId}`;
                 if (activeHeldQuestionId === qId) activeHeldQuestionId = null;
             }
         }
@@ -1438,7 +1448,7 @@ function testWrite() {
             });
         }
 
-        // แสดงกล่องโจทย์ตอนที่ 1 (ค่าเริ่มต้นซ่อนเฉพาะข้อความคำถามแต่แสดงรูปค้างไว้ • ใส่ hideMediaOnHold: true รายข้อเพื่อซ่อนรูปด้วยได้)
+        // แสดงกล่องโจทย์ตอนที่ 1 (ดูภาพ/กราฟ/ตารางได้ปกติ และซ่อนชั่วคราวระหว่างกดค้างเพื่ออ่านข้อความคำถาม)
         function renderPart1QuestionBox(q, holdMode) {
             if (!holdMode) {
                 return `
@@ -1447,32 +1457,38 @@ function testWrite() {
             }
 
             const hasMedia = Boolean(q.media && String(q.media).trim() !== "");
-            const hideMedia = Boolean(q.hideMediaOnHold && hasMedia);
-            const visibleMediaHTML = (!hideMedia && hasMedia)
-                ? `<div class="rounded-2xl border border-slate-200 bg-white p-3 sm:p-4">${q.media}</div>`
+            const visibleMediaHTML = hasMedia
+                ? `<div class="relative rounded-2xl border border-slate-200 bg-white p-3 sm:p-4 overflow-hidden">
+                        <div id="q-media-content-${q.id}" class="opacity-100">
+                            ${q.media}
+                        </div>
+                        <div id="q-media-mask-${q.id}" class="hidden absolute inset-0 rounded-2xl bg-slate-100 border-2 border-dashed border-slate-300 flex flex-col items-center justify-center p-4 text-center select-none pointer-events-none gap-1">
+                            <div class="flex items-center gap-1.5 text-slate-700 font-heading font-semibold text-sm">
+                                <svg class="w-4 h-4 text-slate-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
+                                </svg>
+                                <span>ซ่อนภาพ / กราฟ / ตารางข้อมูลชั่วคราว</span>
+                            </div>
+                            <p class="text-xs text-slate-500">ปล่อยนิ้วจากปุ่มเพื่อกลับมาดูข้อมูลประกอบ</p>
+                        </div>
+                    </div>`
                 : "";
-            const hiddenContentHTML = hideMedia
-                ? `<p class="text-slate-900 font-medium text-base leading-relaxed">${escapeHTML(q.question)}</p>${q.media}`
-                : `<p class="text-slate-900 font-medium text-base leading-relaxed">${escapeHTML(q.question)}</p>`;
-            const minHeightCls = hideMedia ? "min-h-[140px]" : "min-h-[92px]";
-            const maskTitle = hideMedia
-                ? `โจทย์และรูปประกอบข้อที่ ${q.id} ถูกซ่อนไว้`
-                : `ข้อความคำถามข้อที่ ${q.id} ถูกซ่อนไว้`;
-            const maskDesc = hideMedia
-                ? "แตะปุ่มสีเหลืองด้านล่างค้างไว้เพื่อแสดงโจทย์และรูป (ปล่อยนิ้วจะซ่อนทันที)"
+
+            const maskTitle = `ข้อความคำถามข้อที่ ${q.id} ถูกซ่อนไว้`;
+            const maskDesc = hasMedia
+                ? "แตะปุ่มสีเหลืองด้านล่างค้างไว้เพื่ออ่านคำถาม (ระหว่างกดค้างจะซ่อนภาพ/กราฟ/ตารางชั่วคราว)"
                 : "แตะปุ่มสีเหลืองด้านล่างค้างไว้เพื่อแสดงคำถาม (ปล่อยนิ้วจะซ่อนทันที)";
-            const btnLabel = hideMedia
-                ? `แตะค้างไว้ตรงนี้เพื่อแสดงโจทย์และรูปข้อที่ ${q.id}`
-                : `แตะค้างไว้ตรงนี้เพื่อแสดงคำถามข้อที่ ${q.id}`;
+            const btnLabel = `แตะค้างไว้ตรงนี้เพื่อแสดงคำถามข้อที่ ${q.id}`;
 
             return `
                 <div class="space-y-3">
                     ${visibleMediaHTML}
-                    <div class="relative rounded-2xl border border-slate-200 bg-slate-50/70 p-4 ${minHeightCls} flex items-center">
-                        <div id="q-content-${q.id}" class="w-full invisible opacity-0 transition-opacity duration-150 select-none pointer-events-none space-y-2">
-                            ${hiddenContentHTML}
+                    <div class="relative rounded-2xl border border-slate-200 bg-slate-50/70 p-4 min-h-[92px] flex items-center">
+                        <div id="q-content-${q.id}" class="w-full invisible opacity-0 select-none pointer-events-none space-y-2">
+                            <p class="text-slate-900 font-medium text-base leading-relaxed">${escapeHTML(q.question)}</p>
                         </div>
-                        <div id="q-mask-${q.id}" class="absolute inset-0 rounded-2xl bg-slate-100/95 border-2 border-dashed border-slate-300 flex flex-col items-center justify-center p-3.5 text-center select-none pointer-events-none gap-1">
+                        <div id="q-mask-${q.id}" class="absolute inset-0 rounded-2xl bg-slate-100 border-2 border-dashed border-slate-300 flex flex-col items-center justify-center p-3.5 text-center select-none pointer-events-none gap-1">
                             <div class="flex items-center gap-1.5 text-slate-700 font-heading font-semibold text-sm">
                                 <svg class="w-4 h-4 text-amber-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -1486,7 +1502,7 @@ function testWrite() {
                         </div>
                     </div>
 
-                    <button type="button" id="hold-btn-${q.id}" data-hide-media="${hideMedia ? "1" : "0"}"
+                    <button type="button" id="hold-btn-${q.id}"
                         onpointerdown="startHoldQuestion(event, ${q.id})"
                         onpointerup="stopHoldQuestion(event, ${q.id})"
                         onpointercancel="stopHoldQuestion(event, ${q.id})"
