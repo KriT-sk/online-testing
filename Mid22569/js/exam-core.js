@@ -1296,6 +1296,20 @@ function resetExam() {
 /* -------------------------------------------------------------------------
    7. เริ่มต้นระบบเมื่อโหลดหน้าเว็บเสร็จ
    ------------------------------------------------------------------------- */
+function showExamClosedScreen() {
+    document.getElementById("introSection").classList.add("hidden");
+    document.getElementById("examSection").classList.add("hidden");
+    document.getElementById("resultSection").classList.add("hidden");
+    document.getElementById("timerBadge").classList.add("hidden");
+    document.getElementById("antiCheatBadge").classList.add("hidden");
+
+    document.getElementById("closedExamTitle").textContent =
+        CONFIG.subjectTitle || CONFIG.examTitle || "ยังไม่เปิดให้ทำแบบทดสอบ";
+    document.getElementById("closedExamMessage").textContent =
+        CONFIG.closedMessage || "ขณะนี้ระบบปิดรับการทำแบบทดสอบแล้ว กรุณารอคำสั่งจากครูผู้สอน";
+    document.getElementById("examClosedSection").classList.remove("hidden");
+}
+
 window.addEventListener("DOMContentLoaded", () => {
     if (!EXAM_DATA || !EXAM_DATA.config) {
         document.getElementById("introSection").classList.add("hidden");
@@ -1305,6 +1319,13 @@ window.addEventListener("DOMContentLoaded", () => {
 
     hydrateExamMetadata();
     updateIntroSheetStatus();
+
+    // ตรวจสอบสวิตช์เปิด-ปิดข้อสอบ (เมนูลับครูที่แตะโลโก้ 3 ครั้งยังใช้งานได้ปกติ)
+    if (CONFIG.isExamOpen === false) {
+        showExamClosedScreen();
+        return;
+    }
+
     initAntiCheatListeners();
     initScreenshotProtection();
     initRefreshProtection();
