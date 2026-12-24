@@ -69,7 +69,7 @@
     <div id="examWatermark" aria-hidden="true"
         class="hidden fixed inset-0 z-30 pointer-events-none overflow-hidden select-none"></div>
 
-    <!-- ม่านสีดำบังหน้าจออัตโนมัติ (กันแคปหน้าจอ/สลับหน้าต่าง) -->
+    <!-- ม่านสีดำบังหน้าจออัตโนมัติ (กันแคปหน้าจอ/แอปลอย/สลับหน้าต่าง) -->
     <div id="privacyShield" aria-hidden="true"
         class="hidden fixed inset-0 z-[70] bg-slate-950 text-white flex flex-col items-center justify-center p-6 text-center select-none">
         <div class="w-16 h-16 rounded-2xl bg-rose-500/20 text-rose-400 flex items-center justify-center mb-4">
@@ -78,8 +78,8 @@
                     d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
             </svg>
         </div>
-        <p class="font-heading font-bold text-xl">ไม่อนุญาตให้บันทึกภาพหน้าจอ</p>
-        <p class="text-slate-400 text-sm mt-1">เนื้อหาแบบทดสอบถูกซ่อนชั่วคราวเพื่อป้องกันการคัดลอกข้อสอบ</p>
+        <p class="font-heading font-bold text-xl">ไม่อนุญาตให้เปิดแอปลอยหรือบันทึกภาพหน้าจอ</p>
+        <p class="text-slate-400 text-sm mt-1">เนื้อหาแบบทดสอบถูกซ่อนชั่วคราวเพื่อป้องกันการทุจริตและคัดลอกข้อสอบ</p>
     </div>
 
     <!-- ม่านบังหน้าจอเมื่อตรวจพบโหมดแบ่งหน้าจอ (Split-Screen) หรือหน้าต่างลอย -->
@@ -105,6 +105,35 @@
             <button type="button" onclick="evaluateSplitScreenState()"
                 class="w-full py-3 px-5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-heading font-semibold text-sm transition">
                 ขยายเต็มหน้าจอแล้ว (ตรวจสอบอีกครั้ง)
+            </button>
+        </div>
+    </div>
+
+    <!-- ม่านบังหน้าจอเมื่อออกจากโหมดเต็มจอ (Fullscreen) -->
+    <div id="fullscreenOverlay" aria-hidden="true"
+        class="hidden fixed inset-0 z-[76] bg-slate-950/95 backdrop-blur-md text-white flex items-center justify-center p-5 select-none">
+        <div class="w-full max-w-md bg-slate-900 border border-amber-500/40 rounded-3xl p-6 text-center space-y-4 shadow-2xl">
+            <div class="w-16 h-16 mx-auto rounded-2xl bg-amber-500/20 text-amber-400 flex items-center justify-center">
+                <svg class="w-9 h-9" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+                </svg>
+            </div>
+            <div>
+                <h3 id="fullscreenOverlayTitle" class="font-heading font-bold text-xl text-white">
+                    กรุณาอยู่ในโหมดเต็มหน้าจอ!
+                </h3>
+                <p id="fullscreenOverlaySubtitle" class="text-slate-300 text-sm mt-1.5 leading-relaxed">
+                    ระบบตรวจพบว่าคุณออกจากโหมดเต็มหน้าจอ กรุณากดปุ่มด้านล่างเพื่อกลับเข้าสู่<strong>โหมดเต็มหน้าจอ (Fullscreen)</strong> ทันที
+                </p>
+            </div>
+            <div id="fullscreenStatusBanner"
+                class="rounded-2xl p-3.5 bg-amber-500/15 border border-amber-400/40 text-amber-300 font-heading font-bold text-sm">
+                กรุณากลับเข้าโหมดเต็มหน้าจอภายใน 5 วินาที
+            </div>
+            <button type="button" onclick="enterExamFullscreen()"
+                class="w-full py-3.5 px-5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-heading font-semibold text-sm transition shadow-md">
+                กลับเข้าสู่โหมดเต็มหน้าจอทันที
             </button>
         </div>
     </div>
@@ -163,7 +192,7 @@
                 กรุณาตรวจสอบว่าวางไฟล์ <code class="bg-slate-100 px-1.5 py-0.5 rounded font-mono text-rose-700">exam-k22102.js</code> ไว้ในโฟลเดอร์เดียวกับ <code class="bg-slate-100 px-1.5 py-0.5 rounded font-mono text-slate-800">index.html</code> และไม่มีข้อผิดพลาดทางไวยากรณ์ภายในไฟล์ข้อสอบ
             </p>
         </section>
-        
+
         <!-- แจ้งเตือนกรณีครูปิดระบบทำข้อสอบ -->
         <section id="examClosedSection" class="hidden max-w-xl mx-auto bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 text-center shadow-sm space-y-4">
             <div class="w-16 h-16 mx-auto rounded-2xl bg-slate-100 text-slate-500 flex items-center justify-center">
@@ -186,6 +215,7 @@
                 รีเฟรชเพื่อตรวจสอบอีกครั้ง
             </button>
         </section>
+
         <!-- ส่วนที่ 1: หน้าลงทะเบียนข้อมูลผู้เข้าสอบ -->
         <section id="introSection" class="max-w-2xl mx-auto">
             <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
@@ -616,102 +646,4 @@
                     <p class="text-emerald-100 text-xs">เปิดดูเฉลยคำตอบ รีเซ็ตเครื่องสอบ และตั้งค่าการส่งคะแนนไปยัง Google Sheet</p>
                 </div>
                 <button type="button" onclick="closeSettingsModal()"
-                    class="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center transition">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                    </svg>
-                </button>
-            </div>
-
-            <div class="p-6 overflow-y-auto space-y-5 text-sm">
-                <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div class="space-y-0.5">
-                        <p class="font-heading font-bold text-amber-900 text-sm">เฉลยคำตอบแบบทดสอบ</p>
-                        <p id="secretReviewHint" class="text-xs text-amber-800">
-                            เปิดดูเฉลยครบทุกข้อทั้งตอนที่ 1 และตอนที่ 2 (ซ่อนจากหน้าจอนักเรียน)
-                        </p>
-                    </div>
-                    <button type="button" onclick="openReviewFromSecretMenu()"
-                        class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-heading font-semibold text-xs sm:text-sm shadow-sm transition shrink-0 flex items-center justify-center gap-1.5">
-                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                        </svg>
-                        <span>ดูเฉลยคำตอบ</span>
-                    </button>
-                </div>
-
-                <div class="bg-rose-50 border border-rose-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div class="space-y-0.5">
-                        <p class="font-heading font-bold text-rose-900 text-sm">รีเซ็ตการสอบบนอุปกรณ์นี้</p>
-                        <p class="text-xs text-rose-800">
-                            ล้างข้อมูลการสอบที่บันทึกค้างไว้และกลับไปหน้าลงทะเบียน (ใช้สำหรับทดสอบระบบหรือเริ่มสอบใหม่)
-                        </p>
-                    </div>
-                    <button type="button" onclick="resetExamFromSecretMenu()"
-                        class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-heading font-semibold text-xs sm:text-sm shadow-sm transition shrink-0">
-                        รีเซ็ตและเริ่มใหม่
-                    </button>
-                </div>
-
-                <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 space-y-1.5">
-                    <p class="font-heading font-semibold text-emerald-900 text-xs uppercase">Google Sheet ปลายทางที่กำหนดไว้</p>
-                    <a id="targetSpreadsheetLink" href="#" target="_blank" rel="noopener noreferrer"
-                        class="text-emerald-700 hover:text-emerald-900 underline break-all text-xs font-mono"></a>
-                </div>
-
-                <div class="space-y-2">
-                    <label for="scriptUrlInput" class="block font-semibold text-slate-800">
-                        วางลิงก์ Google Apps Script Web App URL
-                    </label>
-                    <div class="flex flex-col sm:flex-row gap-2">
-                        <input type="url" id="scriptUrlInput"
-                            placeholder="https://script.google.com/macros/s/AKfycb.../exec"
-                            class="flex-1 px-4 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500">
-                        <button type="button" onclick="saveScriptUrl()"
-                            class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-heading font-semibold text-sm transition shrink-0">
-                            บันทึกลิงก์
-                        </button>
-                        <button type="button" id="testSheetBtn" onclick="testSheetConnection()"
-                            class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-heading font-semibold text-sm transition shrink-0">
-                            ทดสอบส่งข้อมูล
-                        </button>
-                    </div>
-                    <div id="testSheetResult" class="hidden rounded-xl p-3 text-xs border leading-relaxed"></div>
-                    <p class="text-xs text-slate-500">
-                        *หากสร้าง Web App URL ใหม่ ให้นำลิงก์ใหม่ไปแก้ในค่า <code class="bg-slate-100 px-1.5 py-0.5 rounded text-slate-700">defaultScriptUrl</code> ภายในไฟล์ <code class="bg-slate-100 px-1.5 py-0.5 rounded text-slate-700">exam-k22102.js</code> ด้วย
-                    </p>
-                </div>
-
-                <div class="space-y-2">
-                    <div class="flex items-center justify-between gap-2">
-                        <h4 class="font-heading font-bold text-slate-800">ขั้นตอนการอัปเดตโค้ดใน Google Sheet</h4>
-                        <button type="button" onclick="copyAppsScriptCode()"
-                            class="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-heading font-semibold transition">
-                            คัดลอกโค้ด Apps Script
-                        </button>
-                    </div>
-                    <ol class="list-decimal list-inside text-xs text-slate-600 space-y-1 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
-                        <li>เปิดไฟล์ Google Sheet ปลายทาง แล้วไปที่เมนู <strong>ส่วนขยาย (Extensions) → Apps Script</strong></li>
-                        <li>ลบโค้ดเดิมออกทั้งหมด แล้ววางโค้ดด้านล่างลงไป จากนั้นกด <strong>บันทึก (Save)</strong></li>
-                        <li>เลือกฟังก์ชัน <strong>testWrite</strong> ด้านบนแล้วกด <strong>เรียกใช้ (Run)</strong> เพื่อกดอนุญาตสิทธิ์เข้าถึงชีต (ทำครั้งแรกครั้งเดียว)</li>
-                        <li>กดปุ่ม <strong>ทำให้ใช้งานได้ (Deploy) → จัดการการทำให้ใช้งานได้ (Manage deployments) → ไอคอนดินสอ (Edit)</strong></li>
-                        <li>เปลี่ยนช่องเวอร์ชันเป็น <strong>เวอร์ชันใหม่ (New version)</strong> ตรวจสอบสิทธิ์เข้าถึงเป็น <strong>ทุกคน (Anyone)</strong> แล้วกด <strong>ทำให้ใช้งานได้ (Deploy)</strong></li>
-                    </ol>
-                    <textarea id="appsScriptCodeArea" readonly rows="12"
-                        class="w-full p-3.5 rounded-xl bg-slate-900 text-emerald-300 font-mono text-xs leading-relaxed focus:outline-none"></textarea>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- แถบแจ้งเตือนแบบ Toast -->
-    <div id="toastBox" class="hidden fixed bottom-5 right-5 z-50 max-w-sm px-4 py-3 rounded-2xl shadow-xl border text-sm font-medium transition-all"></div>
-
-    <!-- โหลดไฟล์ข้อสอบและระบบย่อยตามลำดับ -->
-    <script src="exam-k22102.js?v=1"></script>
-    <script src="js/exam-core.js?v=1"></script>
-    <script src="js/anti-cheat.js?v=1"></script>
-    <script src="js/sheet-sync.js?v=1"></script>
-</body>
-</html>
+                    class="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center transition
